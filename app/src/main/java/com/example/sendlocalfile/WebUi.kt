@@ -2,7 +2,6 @@ package com.example.sendlocalfile
 
 /**
  * HTML giao diện web giống app Android, phục vụ tại GET /
- * Tự co giãn theo kích thước trình duyệt
  */
 const val WEB_UI_HTML = """
 <!DOCTYPE html>
@@ -30,12 +29,14 @@ header .sub{font-size:11px;opacity:.85;margin-top:2px;word-break:break-all}
 .msg.mine{margin-left:auto;align-items:flex-end}
 .msg.theirs{align-items:flex-start}
 .msg .sender{font-size:11px;color:#666;margin-bottom:2px;padding:0 12px}
-.msg .bubble{padding:10px 14px;border-radius:18px;font-size:15px;word-wrap:break-word}
+.msg .bubble{padding:10px 14px;border-radius:18px;font-size:15px;word-wrap:break-word;position:relative}
 .msg.mine .bubble{background:#0084ff;color:white}
 .msg.theirs .bubble{background:#e4e6eb;color:black}
 .msg .time{font-size:10px;color:#888;margin-top:2px;padding:0 4px}
 .msg .file-bubble a{text-decoration:none;color:inherit;font-weight:600;display:block;margin-bottom:2px}
 .msg .file-bubble small{opacity:.8;font-size:11px}
+.msg .copy-btn-mini{position:absolute;top:-6px;right:-6px;background:white;border:1px solid #ddd;border-radius:50%;width:24px;height:24px;cursor:pointer;font-size:12px;display:none;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.msg:hover .copy-btn-mini{display:flex}
 .input-bar{display:flex;gap:8px;padding:8px;border-top:1px solid #e0e0e0;background:white;align-items:center}
 .input-bar textarea{flex:1;padding:10px 14px;border:1px solid #ddd;border-radius:24px;resize:none;font-size:15px;outline:none;max-height:100px;font-family:inherit}
 .input-bar textarea:focus{border-color:#1976d2}
@@ -89,10 +90,8 @@ header .sub{font-size:11px;opacity:.85;margin-top:2px;word-break:break-all}
       <div class="card">
         <div class="qr-container">
           <h3 style="font-size:15px;color:#000;margin-bottom:12px">📱 Mã QR</h3>
-          <p style="color:#333;font-size:14px">Mở link trên điện thoại cùng WiFi → tự vào app web</p>
-          <div style="margin-top:12px;font-size:24px">👇</div>
-          <img id="qrImg" src="" alt="QR">
-          <p>Hoặc dùng app Android → Tham gia Server → nhập link này</p>
+          <img id="qrImg" src="" alt="QR" style="display:none">
+          <p>Người khác quét QR này để mở app web</p>
         </div>
       </div>
     </div>
@@ -100,19 +99,38 @@ header .sub{font-size:11px;opacity:.85;margin-top:2px;word-break:break-all}
 </div>
 <script>
 var ws = null;
-var myName = 'Web-' + Math.floor(Math.random() * 9000 + 1000);
+var myName = '';
 var serverUrl = location.origin;
+
+(function initName(){
+  var saved = localStorage.getItem('slf_web_name');
+  if (saved && saved.length > 0) {
+    myName = saved;
+  } else {
+    myName = 'Web-' + Math.floor(Math.random()*9000+1000);
+    localStorage.setItem('slf_web_name', myName);
+  }
+})();
 
 document.getElementById('headerTitle').textContent = '📱 Web Client';
 document.getElementById('headerSub').textContent = serverUrl + '  •  ' + myName;
 document.getElementById('shareUrl').textContent = serverUrl;
+
+// Vẽ QR bằng endpoint /qr của server
+function renderQR() {
+  var img = document.getElementById('qrImg');
+  img.src = '/qr?text=' + encodeURIComponent(serverUrl) + '&t=' + Date.now();
+  img.style.display = 'block';
+}
+renderQR();
+
+connect();
 
 function connect() {
   var proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(proto + '//' + location.host + '/ws');
 
   ws.onopen = function() {
-    console.log('WS open');
     document.getElementById('sendBtn').disabled = false;
   };
 
@@ -153,19 +171,46 @@ function addMessage(msg) {
     a.target = '_blank';
     a.textContent = '📎 ' + msg.fileName;
     var sz = document.createElement('small');
-    sz.textContent = Math.floor(msg.fileSize / 1024) + ' KB';
+    sz.textContent = Math.floor(msg.fileSize/1024) + ' KB';
     bubble.appendChild(a);
     bubble.appendChild(sz);
   } else {
     bubble.textContent = msg.text;
   }
-  div.appendChild(bubble);
 
+  // Nút copy góc trên bên phải của bubble
+  var copyBtn = document.createElement('button');
+  copyBtn.className = 'copy-btn-mini';
+  copyBtn.title = 'Copy';
+  copyBtn.textContent = '📋';
+  var copyText = msg.fileUrl
+    ? (msg.fileUrl.startsWith('http') ? msg.fileUrl : location.origin + msg.fileUrl)
+    : msg.text;
+  copyBtn.onclick = function(ev) {
+    ev.stopPropagation();
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(copyText).then(function() {
+        copyBtn.textContent = '✓';
+        setTimeout(function(){ copyBtn.textContent = '📋'; }, 1000);
+      });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = copyText;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      copyBtn.textContent = '✓';
+      setTimeout(function(){ copyBtn.textContent = '📋'; }, 1000);
+    }
+  };
+  bubble.appendChild(copyBtn);
+
+  div.appendChild(bubble);
   var t = document.createElement('div');
   t.className = 'time';
   t.textContent = fmtTime(msg.timestamp);
   div.appendChild(t);
-
   box.appendChild(div);
   box.scrollTop = box.scrollHeight;
 }
@@ -173,12 +218,8 @@ function addMessage(msg) {
 function fmtTime(ts) {
   try {
     var d = new Date(ts);
-    var hh = String(d.getHours()).padStart(2, '0');
-    var mm = String(d.getMinutes()).padStart(2, '0');
-    return hh + ':' + mm;
-  } catch (e) {
-    return '';
-  }
+    return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  } catch (e) { return ''; }
 }
 
 function sendText() {
@@ -199,10 +240,7 @@ function sendText() {
 
 document.getElementById('sendBtn').onclick = sendText;
 document.getElementById('msgInput').addEventListener('keydown', function(e) {
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-    sendText();
-  }
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendText(); }
 });
 document.getElementById('msgInput').addEventListener('input', function(e) {
   e.target.style.height = 'auto';
@@ -223,11 +261,9 @@ document.getElementById('fileInput').onchange = async function(e) {
     try {
       var fd = new FormData();
       fd.append('file', file, file.name);
-      var resp = await fetch('/upload', { method: 'POST', body: fd });
-      if (!resp.ok) { console.error('Upload failed'); continue; }
-      var url = await resp.text();
-      url = url.trim();
-      if (!url.startsWith('/')) url = JSON.parse(url).url;
+      var resp = await fetch(location.origin + '/upload', { method: 'POST', body: fd });
+      if (!resp.ok) continue;
+      var url = (await resp.text()).trim();
       ws.send(JSON.stringify({
         sender: myName,
         text: '',
@@ -236,9 +272,7 @@ document.getElementById('fileInput').onchange = async function(e) {
         fileName: file.name,
         fileSize: file.size
       }));
-    } catch (err) {
-      console.error(err);
-    }
+    } catch (err) { console.error(err); }
   }
   bar.style.display = 'none';
   e.target.value = '';
@@ -263,18 +297,8 @@ document.getElementById('copyBtn').onclick = async function() {
       b.textContent = '📋 Copy link';
       b.classList.remove('copied');
     }, 1500);
-  } catch (e) {
-    alert('Copy failed: ' + serverUrl);
-  }
+  } catch (e) { alert('Copy failed: ' + serverUrl); }
 };
-
-// Load QR (dùng API qr từ server hoặc fallback: sinh qua zxing trên client - đơn giản là bỏ qua)
-// Ở đây ta dùng 1 trick: server không có endpoint /qr. Sinh QR bằng API công khai? KHÔNG (mất LAN)
-// => Hiển thị text thay vì QR (browser vẫn thấy link ở tab Chia sẻ)
-document.getElementById('qrImg').style.display = 'none';
-
-// Bắt đầu
-connect();
 </script>
 </body>
 </html>
