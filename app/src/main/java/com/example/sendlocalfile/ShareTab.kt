@@ -17,8 +17,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun ShareTab(
-    url: String,          // WebSocket URL (dùng cho app join) — port 8080
-    httpUrl: String,      // HTTP URL (dùng cho browser) — port 8081
+    url: String,
     isHost: Boolean
 ) {
     val clipboard = LocalClipboardManager.current
@@ -38,52 +37,34 @@ fun ShareTab(
         )
         Spacer(Modifier.height(16.dp))
 
-        // Link mở browser (HTTP)
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    "🌐 Link mở trên trình duyệt (tải file)",
+                    "🔗 Link local",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(4.dp))
-                Text(httpUrl, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                Spacer(Modifier.height(12.dp))
-                Button(
-                    onClick = { clipboard.setText(AnnotatedString(httpUrl)) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("📋  Copy link browser")
-                }
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-
-        // Link cho app khác tham gia (WebSocket)
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp)) {
+                Text(url, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.height(8.dp))
                 Text(
-                    "📱 Link cho app tham gia (WebSocket)",
-                    fontSize = 12.sp,
+                    "Mở link này trên browser (cùng WiFi) → giao diện giống app",
+                    fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(url, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height(12.dp))
                 Button(
                     onClick = { clipboard.setText(AnnotatedString(url)) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("📋  Copy link app")
+                    Text("📋  Copy link")
                 }
             }
         }
 
         Spacer(Modifier.height(24.dp))
 
-        // QR dùng URL WebSocket để app scan join
-        Text("📱 Mã QR (cho app tham gia)", fontWeight = FontWeight.Bold)
+        Text("📱 Mã QR", fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         Card {
             Image(
@@ -96,7 +77,7 @@ fun ShareTab(
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            "Người khác quét QR này bằng app → Tham gia",
+            "Quét QR → tự động mở browser với app web",
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -105,7 +86,7 @@ fun ShareTab(
 
         if (isHost) {
             Text(
-                "💡 Bạn có thể: (1) người khác cài app → quét QR để join, hoặc (2) mở link browser ở trên để tải file",
+                "💡 Ai cùng WiFi đều có thể: (1) mở link trên browser → dùng ngay, hoặc (2) cài app Android → Tham gia Server → nhập link",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp)
