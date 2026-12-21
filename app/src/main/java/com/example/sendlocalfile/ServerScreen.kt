@@ -20,29 +20,29 @@ fun ServerScreen(
 ) {
     val context = LocalContext.current
     var activeUrl by remember { mutableStateOf(serverUrl) }
+    var httpBaseUrl by remember { mutableStateOf("") }  // port 8081 cho upload/download
     var selectedTab by remember { mutableStateOf(0) }
 
-    // Server/Client objects
     var chatServer by remember { mutableStateOf<ChatServer?>(null) }
     var chatClient by remember { mutableStateOf<ChatClient?>(null) }
     var connected by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf("Đang khởi động...") }
-
-    // Messages
     val messages = remember { mutableStateListOf<ChatMessage>() }
     var myName by remember { mutableStateOf("") }
 
-    // Khởi tạo server hoặc client
     LaunchedEffect(Unit) {
         if (isHost) {
             val ip = getLocalIpAddress()
-            val port = 8080
-            val hostUrl = "http://$ip:$port"
+            val wsPort = 8080
+            val httpPort = 8081
+            val hostUrl = "http://$ip:$wsPort"
             activeUrl = hostUrl
+            httpBaseUrl = "http://$ip:$httpPort"
             myName = "Host"
 
             val server = ChatServer(
-                port = port,
+                appContext = context,
+                port = wsPort,
                 onMessage = { msg -> messages.add(msg) }
             )
             server.start()
@@ -50,29 +50,24 @@ fun ServerScreen(
             connected = true
             statusText = "Server đang chạy"
         } else {
-            myName = "Client-${activeUrl.substringAfterLast('.').take(4)}"
             myName = "Client-${(1000..9999).random()}"
             statusText = "Đang kết nối..."
+            // HTTP server sẽ ở port 8081 trên server
+            httpBaseUrl = activeUrl.replace(":8080", ":8081")
+                .let { if (it == activeUrl) "$activeUrl:8081" else it }
 
             val client = ChatClient(
                 url = activeUrl,
                 name = myName,
                 onMessage = { msg -> messages.add(msg) },
-                onConnected = {
-                    connected = true
-                    statusText = "Đã kết nối"
-                },
-                onDisconnected = {
-                    connected = false
-                    statusText = "Mất kết nối"
-                }
+                onConnected = { connected = true; statusText = "Đã kết nối" },
+                onDisconnected = { connected = false; statusText = "Mất kết nối" }
             )
             client.connect()
             chatClient = client
         }
     }
 
-    // Cleanup khi rời màn hình
     DisposableEffect(Unit) {
         onDispose {
             chatServer?.stop()
@@ -123,8 +118,8 @@ fun ServerScreen(
                     messages = messages,
                     myName = myName,
                     connected = connected,
-                    onSend = { text ->
-                        if (text.isBlank()) return@ChatTab
+                    serverBaseUrl = httpBaseUrl,
+                    onSendText = { text ->
                         val msg = ChatMessage(
                             sender = myName,
                             text = text,
@@ -132,17 +127,20 @@ fun ServerScreen(
                             isMine = true
                         )
                         messages.add(msg)
+                        if (isHost) chatServer?.broadcast(msg)
+                        else chatClient?.send(msg)
+                    },
+                    onSendFile = { msg ->
+                        messages.add(msg)
                         if (isHost) {
+                            // Host upload qua HTTP server của chính nó
                             chatServer?.broadcast(msg)
                         } else {
                             chatClient?.send(msg)
                         }
                     }
                 )
-                1 -> ShareTab(
-                    url = activeUrl,
-                    isHost = isHost
-                )
+                1 -> ShareTab(url = activeUrl, isHost = isHost)
             }
         }
     }
