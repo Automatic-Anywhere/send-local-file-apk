@@ -1,9 +1,8 @@
 package com.example.sendlocalfile
 
-import org.java_websocket.client.WebSocketClient
-import org.java_websocket.handshake.ServerHandshake
+import okhttp3.*
 import org.json.JSONObject
-import java.net.URI
+import java.util.concurrent.TimeUnit
 
 class ChatClient(
     private val url: String,
@@ -12,31 +11,34 @@ class ChatClient(
     private val onConnected: () -> Unit,
     private val onDisconnected: () -> Unit
 ) {
-
-    private var wsClient: WebSocketClient? = null
+    private var ws: WebSocket? = null
+    private val client = OkHttpClient.Builder()
+        .pingInterval(15, TimeUnit.SECONDS)
+        .build()
 
     fun connect() {
-        val wsUrl = url
-            .replace("http://", "ws://")
+        val wsUrl = url.replace("http://", "ws://")
             .replace("https://", "wss://")
-            .trimEnd('/')
-            .let { if (it.endsWith("/")) it else "$it/ws" }
+            .trimEnd('/') + "/ws"
 
-        val client = object : WebSocketClient(URI.create(wsUrl)) {
-            override fun onOpen(handshakedata: ServerHandshake?) {
+        val req = Request.Builder().url(wsUrl).build()
+        ws = client.newWebSocket(req, object : WebSocketListener() {
+            override fun onOpen(webSocket: WebSocket, response: Response) {
                 onConnected()
             }
 
-            override fun onMessage(message: String?) {
-                if (message == null) return
+            override fun onMessage(webSocket: WebSocket, text: String) {
                 try {
-                    val o = JSONObject(message)
+                    val o = JSONObject(text)
                     val type = o.optString("type", "message")
                     if (type == "message") {
                         val msg = ChatMessage(
                             sender = o.optString("sender", "unknown"),
                             text = o.optString("text", ""),
-                            timestamp = o.optLong("timestamp", System.currentTimeMillis())
+                            timestamp = o.optLong("timestamp", System.currentTimeMillis()),
+                            fileUrl = o.optString("fileUrl", ""),
+                            fileName = o.optString("fileName", ""),
+                            fileSize = o.optLong("fileSize", 0L)
                         )
                         if (msg.sender != name) onMessage(msg)
                     }
@@ -45,17 +47,16 @@ class ChatClient(
                 }
             }
 
-            override fun onClose(code: Int, reason: String?, remote: Boolean) {
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                webSocket.close(1000, null)
                 onDisconnected()
             }
 
-            override fun onError(ex: Exception?) {
-                ex?.printStackTrace()
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                t.printStackTrace()
                 onDisconnected()
             }
-        }
-        wsClient = client
-        client.connect()
+        })
     }
 
     fun send(msg: ChatMessage) {
@@ -64,15 +65,14 @@ class ChatClient(
             put("sender", msg.sender)
             put("text", msg.text)
             put("timestamp", msg.timestamp)
+            put("fileUrl", msg.fileUrl)
+            put("fileName", msg.fileName)
+            put("fileSize", msg.fileSize)
         }.toString()
-        wsClient?.send(payload)
+        ws?.send(payload)
     }
 
     fun disconnect() {
-        try {
-            wsClient?.close()
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+        try { ws?.close(1000, "bye") } catch (e: Exception) {}
     }
 }
