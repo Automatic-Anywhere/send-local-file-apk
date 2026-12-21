@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.sendlocalfile"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 3
+        versionName = "3.0"
     }
 
     buildTypes {
@@ -36,6 +36,8 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            excludes += "/META-INF/INDEX.LIST"
+            excludes += "/META-INF/io.netty.versions.properties"
         }
     }
 }
@@ -52,18 +54,22 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
-    // HTTP server nhúng (dùng cho file + websocket)
-    implementation("org.nanohttpd:nanohttpd:2.3.1")
+    // Ktor server - gộp HTTP + WebSocket trên cùng port
+    implementation("io.ktor:ktor-server-core:2.3.12")
+    implementation("io.ktor:ktor-server-cio:2.3.12")
+    implementation("io.ktor:ktor-server-websockets:2.3.12")
+    implementation("io.ktor:ktor-server-content-negotiation:2.3.12")
+    implementation("io.ktor:ktor-serialization-kotlinx-json:2.3.12")
 
-    // WebSocket cho chat real-time
-    implementation("org.java-websocket:Java-WebSocket:1.5.4")
+    // Ktor client - cho việc join server
+    implementation("io.ktor:ktor-client-core:2.3.12")
+    implementation("io.ktor:ktor-client-cio:2.3.12")
+    implementation("io.ktor:ktor-client-websockets:2.3.12")
 
-    // QR generate
+    // QR
     implementation("com.google.zxing:core:3.5.3")
-
-    // QR scan (camera)
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 
-    // HTTP client
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // JSON
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
 }
