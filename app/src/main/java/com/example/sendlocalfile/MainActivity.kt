@@ -3,11 +3,11 @@ package com.example.sendlocalfile
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.fillMaxSize
 
 sealed class Screen {
     object Home : Screen()
@@ -46,5 +46,18 @@ fun AppNavigation() {
             isHost = s.isHost,
             onBack = { screen = Screen.Home }
         )
+    }
+}
+
+/** Lấy IP WiFi của máy (IPv4, không loopback) */
+fun getLocalIpAddress(): String {
+    return try {
+        java.net.NetworkInterface.getNetworkInterfaces().toList()
+            .flatMap { it.inetAddresses.toList() }
+            .filterIsInstance<java.net.Inet4Address>()
+            .firstOrNull { !it.isLoopbackAddress && it.isSiteLocalAddress }
+            ?.hostAddress ?: "127.0.0.1"
+    } catch (e: Exception) {
+        "127.0.0.1"
     }
 }
