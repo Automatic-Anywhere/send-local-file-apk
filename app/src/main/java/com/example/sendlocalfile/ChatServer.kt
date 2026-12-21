@@ -1,6 +1,10 @@
 package com.example.sendlocalfile
 
 import android.content.Context
+import android.graphics.Bitmap
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -14,6 +18,7 @@ import io.ktor.server.cio.CIO
 import io.ktor.server.engine.ApplicationEngine
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.request.receiveMultipart
+import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondFile
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
@@ -26,6 +31,7 @@ import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
 import kotlinx.coroutines.channels.ClosedReceiveChannelException
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 
 class ChatServer(
@@ -41,7 +47,6 @@ class ChatServer(
     fun start() {
         val server = embeddedServer(CIO, port = port, host = "0.0.0.0") {
             install(WebSockets) {
-                // config mặc định
             }
             routing {
                 get("/") {
@@ -53,6 +58,15 @@ class ChatServer(
                         put("clients", clients.size)
                     }.toString()
                     call.respondText(json, ContentType.Application.Json)
+                }
+                get("/qr") {
+                    val text = call.request.queryParameters["text"] ?: ""
+                    val bytes = generateQrBytes(text)
+                    if (bytes != null) {
+                        call.respondBytes(bytes, ContentType.Image.PNG)
+                    } else {
+                        call.respondText("QR error", status = HttpStatusCode.InternalServerError)
+                    }
                 }
                 webSocket("/ws") {
                     handleWebSocket(this)
@@ -78,6 +92,35 @@ class ChatServer(
         engine = null
     }
 
+    private fun generateQrBytes(text: String, size: Int = 512): ByteArray? {
+        if (text.isEmpty()) return null
+        return try {
+            val hints = mapOf(
+                EncodeHintType.MARGIN to 1,
+                EncodeHintType.CHARACTER_SET to "UTF-8"
+            )
+            val bitMatrix = QRCodeWriter().encode(
+                text,
+                BarcodeFormat.QR_CODE,
+                size,
+                size,
+                hints
+            )
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            for (x in 0 until size) {
+                for (y in 0 until size) {
+                    bitmap.setPixel(x, y, if (bitMatrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+                }
+            }
+            val out = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            out.toByteArray()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+
     private suspend fun handleWebSocket(session: DefaultWebSocketSession) {
         clients.add(session)
         try {
@@ -94,7 +137,6 @@ class ChatServer(
                 }
             }
         } catch (e: ClosedReceiveChannelException) {
-            // client đóng
         } catch (e: Exception) {
             e.printStackTrace()
         } finally {
