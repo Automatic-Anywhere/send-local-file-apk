@@ -20,7 +20,7 @@ fun ServerScreen(
 ) {
     val context = LocalContext.current
     var activeUrl by remember { mutableStateOf(serverUrl) }
-    var httpBaseUrl by remember { mutableStateOf("") }  // port 8081 cho upload/download
+    var httpBaseUrl by remember { mutableStateOf("") }
     var selectedTab by remember { mutableStateOf(0) }
 
     var chatServer by remember { mutableStateOf<ChatServer?>(null) }
@@ -52,7 +52,6 @@ fun ServerScreen(
         } else {
             myName = "Client-${(1000..9999).random()}"
             statusText = "Đang kết nối..."
-            // HTTP server sẽ ở port 8081 trên server
             httpBaseUrl = activeUrl.replace(":8080", ":8081")
                 .let { if (it == activeUrl) "$activeUrl:8081" else it }
 
@@ -133,14 +132,17 @@ fun ServerScreen(
                     onSendFile = { msg ->
                         messages.add(msg)
                         if (isHost) {
-                            // Host upload qua HTTP server của chính nó
                             chatServer?.broadcast(msg)
                         } else {
                             chatClient?.send(msg)
                         }
                     }
                 )
-                1 -> ShareTab(url = activeUrl, isHost = isHost)
+                1 -> ShareTab(
+                    url = activeUrl,
+                    httpUrl = httpBaseUrl,
+                    isHost = isHost
+                )
             }
         }
     }
