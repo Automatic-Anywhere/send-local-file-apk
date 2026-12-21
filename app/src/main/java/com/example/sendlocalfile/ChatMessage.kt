@@ -6,12 +6,20 @@ data class ChatMessage(
     val sender: String,
     val text: String,
     val timestamp: Long,
-    val isMine: Boolean = false
+    val isMine: Boolean = false,
+    val fileUrl: String = "",       // rỗng nếu là text
+    val fileName: String = "",
+    val fileSize: Long = 0L
 ) {
+    val isFile: Boolean get() = fileUrl.isNotEmpty()
+
     fun toJson(): String = JSONObject().apply {
         put("sender", sender)
         put("text", text)
         put("timestamp", timestamp)
+        put("fileUrl", fileUrl)
+        put("fileName", fileName)
+        put("fileSize", fileSize)
     }.toString()
 
     companion object {
@@ -20,7 +28,10 @@ data class ChatMessage(
             ChatMessage(
                 sender = o.optString("sender", "unknown"),
                 text = o.optString("text", ""),
-                timestamp = o.optLong("timestamp", System.currentTimeMillis())
+                timestamp = o.optLong("timestamp", System.currentTimeMillis()),
+                fileUrl = o.optString("fileUrl", ""),
+                fileName = o.optString("fileName", ""),
+                fileSize = o.optLong("fileSize", 0L)
             )
         } catch (e: Exception) {
             null
