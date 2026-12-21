@@ -157,10 +157,10 @@ fun MessageBubble(
     serverBaseUrl: String,
     onClickFile: (String, String) -> Unit
 ) {
+    val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val bg = if (isMine) Color(0xFF0084FF) else Color(0xFFE4E6EB)
     val textColor = if (isMine) Color.White else Color.Black
-    val time = SimpleDateFormat("
     val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(msg.timestamp))
 
     Row(
@@ -223,7 +223,6 @@ fun MessageBubble(
 
                 Spacer(Modifier.width(4.dp))
 
-                // Nút copy cho mỗi tin nhắn
                 IconButton(
                     onClick = {
                         val copyText = if (msg.isFile) {
@@ -234,11 +233,7 @@ fun MessageBubble(
                             msg.text
                         }
                         clipboard.setText(AnnotatedString(copyText))
-                        Toast.makeText(
-                            androidx.compose.ui.platform.LocalContext.current,
-                            "Đã copy",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        Toast.makeText(context, "Đã copy", Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.size(32.dp)
                 ) {
