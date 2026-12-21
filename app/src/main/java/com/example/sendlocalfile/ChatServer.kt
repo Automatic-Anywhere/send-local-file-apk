@@ -6,6 +6,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.PartData
 import io.ktor.http.content.forEachPart
+import io.ktor.http.content.streamProvider
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
 import io.ktor.server.application.install
@@ -23,7 +24,6 @@ import io.ktor.server.websocket.webSocket
 import io.ktor.websocket.DefaultWebSocketSession
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
-import io.ktor.utils.io.core.readBytes
 import kotlinx.coroutines.channels.ClosedReceiveChannelException
 import org.json.JSONObject
 import java.io.File
@@ -41,7 +41,7 @@ class ChatServer(
     fun start() {
         val server = embeddedServer(CIO, port = port, host = "0.0.0.0") {
             install(WebSockets) {
-                // Dùng config mặc định — không set pingPeriod/timeout (tránh lỗi type Duration)
+                // config mặc định
             }
             routing {
                 get("/") {
@@ -147,8 +147,11 @@ class ChatServer(
                         val display = name ?: original
                         val id = "f_${System.currentTimeMillis()}"
                         val dest = File(appContext.cacheDir, "upload_${id}_${display.replace("/", "_")}")
-                        val bytes = part.provider().readRemaining().readBytes()
-                        dest.writeBytes(bytes)
+                        part.streamProvider().use { input ->
+                            dest.outputStream().buffered().use { output ->
+                                input.copyTo(output)
+                            }
+                        }
                         fileId = id
                         savedFile = dest
                         part.dispose()
