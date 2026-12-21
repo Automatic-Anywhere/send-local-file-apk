@@ -6,6 +6,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.PartData
 import io.ktor.http.content.forEachPart
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.call
 import io.ktor.server.application.install
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.EmbeddedServer
@@ -18,10 +20,8 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import io.ktor.server.websocket.WebSockets
 import io.ktor.server.websocket.webSocket
-import io.ktor.websocket.CloseReason
 import io.ktor.websocket.DefaultWebSocketSession
 import io.ktor.websocket.Frame
-import io.ktor.websocket.close
 import io.ktor.websocket.readText
 import kotlinx.coroutines.channels.ClosedReceiveChannelException
 import org.json.JSONObject
@@ -39,7 +39,7 @@ class ChatServer(
     private val files = mutableMapOf<String, Pair<File, String>>()
 
     fun start() {
-        engine = embeddedServer(CIO, port = port, host = "0.0.0.0") {
+        val server = embeddedServer(CIO, port = port, host = "0.0.0.0") {
             install(WebSockets) {
                 pingPeriod = Duration.ofSeconds(15)
                 timeout = Duration.ofSeconds(15)
@@ -67,7 +67,9 @@ class ChatServer(
                     handleDownload(call)
                 }
             }
-        }.start(wait = false)
+        }
+        server.start(wait = false)
+        engine = server
     }
 
     fun stop() {
@@ -82,11 +84,9 @@ class ChatServer(
     private suspend fun handleWebSocket(session: DefaultWebSocketSession) {
         clients.add(session)
         try {
-            // Gửi lịch sử cho client mới (50 tin gần nhất)
             history.takeLast(50).forEach { msg ->
                 session.send(Frame.Text(messageToJson(msg)))
             }
-            // Vòng lặp nhận tin
             for (frame in session.incoming) {
                 if (frame is Frame.Text) {
                     val msg = ChatMessage.fromJson(frame.readText()) ?: continue
@@ -97,7 +97,7 @@ class ChatServer(
                 }
             }
         } catch (e: ClosedReceiveChannelException) {
-            // client đóng bình thường
+            // client đóng
         } catch (e: Exception) {
             e.printStackTrace()
         } finally {
@@ -117,7 +117,6 @@ class ChatServer(
         }.toString()
     }
 
-    /** Gọi từ ngoài (UI) → phải gọi trong scope.launch {} */
     suspend fun broadcastSuspend(msg: ChatMessage) {
         val payload = messageToJson(msg)
         val dead = mutableListOf<DefaultWebSocketSession>()
@@ -131,7 +130,7 @@ class ChatServer(
         clients.removeAll(dead.toSet())
     }
 
-    private suspend fun handleUpload(call: io.ktor.server.application.ApplicationCall) {
+    private suspend fun handleUpload(call: ApplicationCall) {
         try {
             val multipart = call.receiveMultipart()
             var name: String? = null
@@ -178,7 +177,7 @@ class ChatServer(
         }
     }
 
-    private suspend fun handleDownload(call: io.ktor.server.application.ApplicationCall) {
+    private suspend fun handleDownload(call: ApplicationCall) {
         val id = call.parameters["id"]
         if (id == null) {
             call.respondText("Missing id", status = HttpStatusCode.BadRequest)
