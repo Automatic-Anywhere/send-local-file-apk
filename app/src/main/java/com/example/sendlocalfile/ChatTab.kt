@@ -20,7 +20,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -155,8 +157,10 @@ fun MessageBubble(
     serverBaseUrl: String,
     onClickFile: (String, String) -> Unit
 ) {
+    val clipboard = LocalClipboardManager.current
     val bg = if (isMine) Color(0xFF0084FF) else Color(0xFFE4E6EB)
     val textColor = if (isMine) Color.White else Color.Black
+    val time = SimpleDateFormat("
     val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(msg.timestamp))
 
     Row(
@@ -176,41 +180,69 @@ fun MessageBubble(
                     modifier = Modifier.padding(start = 12.dp, bottom = 2.dp)
                 )
             }
-            Box(
-                modifier = Modifier
-                    .background(bg, RoundedCornerShape(18.dp))
-                    .then(
-                        if (msg.isFile) Modifier.clickable {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .background(bg, RoundedCornerShape(18.dp))
+                        .then(
+                            if (msg.isFile) Modifier.clickable {
+                                val fullUrl = if (msg.fileUrl.startsWith("http")) msg.fileUrl
+                                else serverBaseUrl + msg.fileUrl
+                                onClickFile(fullUrl, msg.fileName)
+                            } else Modifier
+                        )
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    if (msg.isFile) {
+                        Column {
+                            Text(
+                                "📎 ${msg.fileName}",
+                                color = textColor,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                "${msg.fileSize / 1024} KB",
+                                color = textColor,
+                                fontSize = 11.sp
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                "⬇️ Nhấn để tải xuống",
+                                color = textColor,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    } else {
+                        Text(msg.text, color = textColor, fontSize = 15.sp)
+                    }
+                }
+
+                Spacer(Modifier.width(4.dp))
+
+                // Nút copy cho mỗi tin nhắn
+                IconButton(
+                    onClick = {
+                        val copyText = if (msg.isFile) {
                             val fullUrl = if (msg.fileUrl.startsWith("http")) msg.fileUrl
                             else serverBaseUrl + msg.fileUrl
-                            onClickFile(fullUrl, msg.fileName)
-                        } else Modifier
-                    )
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-            ) {
-                if (msg.isFile) {
-                    Column {
-                        Text(
-                            "📎 ${msg.fileName}",
-                            color = textColor,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            "${msg.fileSize / 1024} KB",
-                            color = textColor,
-                            fontSize = 11.sp
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            "⬇️ Nhấn để tải xuống",
-                            color = textColor,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                } else {
-                    Text(msg.text, color = textColor, fontSize = 15.sp)
+                            fullUrl
+                        } else {
+                            msg.text
+                        }
+                        clipboard.setText(AnnotatedString(copyText))
+                        Toast.makeText(
+                            androidx.compose.ui.platform.LocalContext.current,
+                            "Đã copy",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    },
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Text("📋", fontSize = 14.sp)
                 }
             }
             Text(
