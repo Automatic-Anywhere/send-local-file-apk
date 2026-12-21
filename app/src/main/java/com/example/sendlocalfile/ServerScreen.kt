@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -19,8 +20,8 @@ fun ServerScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var activeUrl by remember { mutableStateOf(serverUrl) }
-    var httpBaseUrl by remember { mutableStateOf("") }
     var selectedTab by remember { mutableStateOf(0) }
 
     var chatServer by remember { mutableStateOf<ChatServer?>(null) }
@@ -33,16 +34,14 @@ fun ServerScreen(
     LaunchedEffect(Unit) {
         if (isHost) {
             val ip = getLocalIpAddress()
-            val wsPort = 8080
-            val httpPort = 8081
-            val hostUrl = "http://$ip:$wsPort"
+            val port = 8080
+            val hostUrl = "http://$ip:$port"
             activeUrl = hostUrl
-            httpBaseUrl = "http://$ip:$httpPort"
             myName = "Host"
 
             val server = ChatServer(
                 appContext = context,
-                port = wsPort,
+                port = port,
                 onMessage = { msg -> messages.add(msg) }
             )
             server.start()
@@ -52,9 +51,6 @@ fun ServerScreen(
         } else {
             myName = "Client-${(1000..9999).random()}"
             statusText = "Đang kết nối..."
-            httpBaseUrl = activeUrl.replace(":8080", ":8081")
-                .let { if (it == activeUrl) "$activeUrl:8081" else it }
-
             val client = ChatClient(
                 url = activeUrl,
                 name = myName,
@@ -117,7 +113,7 @@ fun ServerScreen(
                     messages = messages,
                     myName = myName,
                     connected = connected,
-                    serverBaseUrl = httpBaseUrl,
+                    serverBaseUrl = activeUrl,  // ← dùng chung URL (port 8080)
                     onSendText = { text ->
                         val msg = ChatMessage(
                             sender = myName,
@@ -126,23 +122,26 @@ fun ServerScreen(
                             isMine = true
                         )
                         messages.add(msg)
-                        if (isHost) chatServer?.broadcast(msg)
-                        else chatClient?.send(msg)
+                        if (isHost) {
+                            scope.launch {
+                                chatServer?.broadcastSuspend(msg)
+                            }
+                        } else {
+                            chatClient?.send(msg)
+                        }
                     },
                     onSendFile = { msg ->
                         messages.add(msg)
                         if (isHost) {
-                            chatServer?.broadcast(msg)
+                            scope.launch {
+                                chatServer?.broadcastSuspend(msg)
+                            }
                         } else {
                             chatClient?.send(msg)
                         }
                     }
                 )
-                1 -> ShareTab(
-                    url = activeUrl,
-                    httpUrl = httpBaseUrl,
-                    isHost = isHost
-                )
+                1 -> ShareTab(url = activeUrl, isHost = isHost)
             }
         }
     }
