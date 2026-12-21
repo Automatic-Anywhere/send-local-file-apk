@@ -1,5 +1,6 @@
 package com.example.sendlocalfile
 
+import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -49,7 +50,7 @@ fun ServerScreen(
             connected = true
             statusText = "Server đang chạy"
         } else {
-            myName = "Client-${(1000..9999).random()}"
+            myName = loadOrCreateClientName(context)
             statusText = "Đang kết nối..."
             val client = ChatClient(
                 url = activeUrl,
@@ -76,7 +77,7 @@ fun ServerScreen(
                 title = {
                     Column {
                         Text(
-                            if (isHost) "🖥️ Server" else "📱 Client",
+                            if (isHost) "🖥️ Server" else "📱 Client ($myName)",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -113,7 +114,7 @@ fun ServerScreen(
                     messages = messages,
                     myName = myName,
                     connected = connected,
-                    serverBaseUrl = activeUrl,  // ← dùng chung URL (port 8080)
+                    serverBaseUrl = activeUrl,
                     onSendText = { text ->
                         val msg = ChatMessage(
                             sender = myName,
@@ -145,4 +146,14 @@ fun ServerScreen(
             }
         }
     }
+}
+
+/** Lấy tên client cố định — lần đầu random, các lần sau đọc lại */
+private fun loadOrCreateClientName(context: Context): String {
+    val prefs = context.getSharedPreferences("slf_prefs", Context.MODE_PRIVATE)
+    val saved = prefs.getString("client_name", null)
+    if (saved != null && saved.isNotEmpty()) return saved
+    val newName = "Client-${(1000..9999).random()}"
+    prefs.edit().putString("client_name", newName).apply()
+    return newName
 }
