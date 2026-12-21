@@ -1,11 +1,13 @@
 package com.example.sendlocalfile
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -93,7 +95,14 @@ fun ChatTab(
             contentPadding = PaddingValues(vertical = 8.dp)
         ) {
             items(messages) { msg ->
-                MessageBubble(msg = msg, isMine = msg.sender == myName, serverBaseUrl = serverBaseUrl)
+                MessageBubble(
+                    msg = msg,
+                    isMine = msg.sender == myName,
+                    serverBaseUrl = serverBaseUrl,
+                    onClickFile = { url ->
+                        openInBrowser(context, url)
+                    }
+                )
             }
         }
 
@@ -138,7 +147,12 @@ fun ChatTab(
 }
 
 @Composable
-fun MessageBubble(msg: ChatMessage, isMine: Boolean, serverBaseUrl: String) {
+fun MessageBubble(
+    msg: ChatMessage,
+    isMine: Boolean,
+    serverBaseUrl: String,
+    onClickFile: (String) -> Unit
+) {
     val bg = if (isMine) Color(0xFF0084FF) else Color(0xFFE4E6EB)
     val textColor = if (isMine) Color.White else Color.Black
     val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(msg.timestamp))
@@ -163,16 +177,35 @@ fun MessageBubble(msg: ChatMessage, isMine: Boolean, serverBaseUrl: String) {
             Box(
                 modifier = Modifier
                     .background(bg, RoundedCornerShape(18.dp))
+                    .then(
+                        if (msg.isFile) Modifier.clickable {
+                            val fullUrl = if (msg.fileUrl.startsWith("http")) msg.fileUrl
+                            else serverBaseUrl + msg.fileUrl
+                            onClickFile(fullUrl)
+                        } else Modifier
+                    )
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
                 if (msg.isFile) {
-                    val fullUrl = if (msg.fileUrl.startsWith("http")) msg.fileUrl
-                    else serverBaseUrl + msg.fileUrl
                     Column {
-                        Text("📎 ${msg.fileName}", color = textColor, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                        Text("${msg.fileSize / 1024} KB", color = textColor, fontSize = 11.sp)
+                        Text(
+                            "📎 ${msg.fileName}",
+                            color = textColor,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            "${msg.fileSize / 1024} KB",
+                            color = textColor,
+                            fontSize = 11.sp
+                        )
                         Spacer(Modifier.height(4.dp))
-                        Text(fullUrl, color = textColor, fontSize = 10.sp)
+                        Text(
+                            "Nhấn để tải xuống",
+                            color = textColor,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium
+                        )
                     }
                 } else {
                     Text(msg.text, color = textColor, fontSize = 15.sp)
@@ -185,6 +218,17 @@ fun MessageBubble(msg: ChatMessage, isMine: Boolean, serverBaseUrl: String) {
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
             )
         }
+    }
+}
+
+private fun openInBrowser(context: Context, url: String) {
+    try {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    } catch (e: Exception) {
+        e.printStackTrace()
     }
 }
 
