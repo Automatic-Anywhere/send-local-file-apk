@@ -1,5 +1,10 @@
 package com.example.sendlocalfile
 
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,9 +16,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -22,15 +32,40 @@ fun ChatTab(
     messages: List<ChatMessage>,
     myName: String,
     connected: Boolean,
-    onSend: (String) -> Unit
+    serverBaseUrl: String,   // VD http://192.168.1.5:8081 (HTTP file server)
+    onSendText: (String) -> Unit,
+    onSendFile: (ChatMessage) -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf("") }
+    var uploading by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
-    // Auto scroll xuống cuối khi có tin mới
     LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(messages.size - 1)
+        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1)
+    }
+
+    val pickFileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        uploading = true
+        scope.launch {
+            val result = uploadFile(context, uri, serverBaseUrl)
+            uploading = false
+            if (result != null) {
+                val msg = ChatMessage(
+                    sender = myName,
+                    text = "",
+                    timestamp = System.currentTimeMillis(),
+                    isMine = true,
+                    fileUrl = result.url,
+                    fileName = result.name,
+                    fileSize = result.size
+                )
+                onSendFile(msg)
+            }
         }
     }
 
@@ -39,15 +74,12 @@ fun ChatTab(
             Surface(color = MaterialTheme.colorScheme.errorContainer) {
                 Text(
                     "Chưa kết nối...",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(8.dp),
                     fontSize = 12.sp
                 )
             }
         }
 
-        // Danh sách tin nhắn
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -57,18 +89,25 @@ fun ChatTab(
             contentPadding = PaddingValues(vertical = 8.dp)
         ) {
             items(messages) { msg ->
-                MessageBubble(msg = msg, isMine = msg.sender == myName)
+                MessageBubble(msg = msg, isMine = msg.sender == myName, serverBaseUrl = serverBaseUrl)
             }
         }
 
-        // Input
+        if (uploading) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        }
+
         Surface(tonalElevation = 3.dp) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                IconButton(
+                    onClick = { pickFileLauncher.launch(arrayOf("*/*")) },
+                    enabled = connected && !uploading
+                ) {
+                    Text("📎", fontSize = 22.sp)
+                }
                 OutlinedTextField(
                     value = input,
                     onValueChange = { input = it },
@@ -81,7 +120,7 @@ fun ChatTab(
                 FilledIconButton(
                     onClick = {
                         if (input.isNotBlank()) {
-                            onSend(input.trim())
+                            onSendText(input.trim())
                             input = ""
                         }
                     },
@@ -95,16 +134,13 @@ fun ChatTab(
 }
 
 @Composable
-fun MessageBubble(msg: ChatMessage, isMine: Boolean) {
+fun MessageBubble(msg: ChatMessage, isMine: Boolean, serverBaseUrl: String) {
     val bg = if (isMine) Color(0xFF0084FF) else Color(0xFFE4E6EB)
     val textColor = if (isMine) Color.White else Color.Black
-    val time = SimpleDateFormat("HH:mm", Locale.getDefault())
-        .format(Date(msg.timestamp))
+    val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(msg.timestamp))
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 3.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
         horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start
     ) {
         Column(
@@ -125,11 +161,18 @@ fun MessageBubble(msg: ChatMessage, isMine: Boolean) {
                     .background(bg, RoundedCornerShape(18.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
-                Text(
-                    msg.text,
-                    color = textColor,
-                    fontSize = 15.sp
-                )
+                if (msg.isFile) {
+                    val fullUrl = if (msg.fileUrl.startsWith("http")) msg.fileUrl
+                    else serverBaseUrl + msg.fileUrl
+                    Column {
+                        Text("📎 ${msg.fileName}", color = textColor, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text("${msg.fileSize / 1024} KB", color = textColor, fontSize = 11.sp)
+                        Spacer(Modifier.height(4.dp))
+                        Text(fullUrl, color = textColor, fontSize = 10.sp)
+                    }
+                } else {
+                    Text(msg.text, color = textColor, fontSize = 15.sp)
+                }
             }
             Text(
                 time,
@@ -139,4 +182,50 @@ fun MessageBubble(msg: ChatMessage, isMine: Boolean) {
             )
         }
     }
+}
+
+data class UploadResult(val url: String, val name: String, val size: Long)
+
+/** Upload file lên server qua HTTP POST, trả về URL download tương đối */
+suspend fun uploadFile(context: Context, uri: Uri, serverBaseUrl: String): UploadResult? {
+    return withContext(Dispatchers.IO) {
+        try {
+            val name = queryName(context, uri) ?: "file_${System.currentTimeMillis()}"
+            val tmpFile = File(context.cacheDir, "up_${System.currentTimeMillis()}_${name.replace("/", "_")}")
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                tmpFile.outputStream().use { output -> input.copyTo(output) }
+            }
+
+            val client = okhttp3.OkHttpClient()
+            val body = okhttp3.MultipartBody.Builder()
+                .setType(okhttp3.MultipartBody.FORM)
+                .addFormDataPart("name", name)
+                .addFormDataPart(
+                    "file", name,
+                    okhttp3.RequestBody.Companion.asRequestBody(tmpFile)
+                )
+                .build()
+            val request = okhttp3.Request.Builder()
+                .url("$serverBaseUrl/upload")
+                .post(body)
+                .build()
+            client.newCall(request).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext null
+                val url = resp.body?.string()?.trim() ?: return@withContext null
+                UploadResult(url, name, tmpFile.length())
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+}
+
+private fun queryName(context: Context, uri: Uri): String? {
+    var name: String? = null
+    context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+        val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (idx >= 0 && cursor.moveToFirst()) name = cursor.getString(idx)
+    }
+    return name
 }
