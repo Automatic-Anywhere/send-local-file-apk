@@ -1,20 +1,29 @@
 package com.example.sendlocalfile
 
 import android.content.Context
-import io.ktor.http.*
-import io.ktor.server.application.*
-import io.ktor.server.cio.*
-import io.ktor.server.engine.*
-import io.ktor.server.request.*
-import io.ktor.server.response.*
-import io.ktor.server.routing.*
-import io.ktor.server.websocket.*
-import io.ktor.websocket.*
-import io.ktor.utils.io.*
-import io.ktor.server.http.content.*
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.PartData
+import io.ktor.http.content.forEachPart
+import io.ktor.server.application.install
+import io.ktor.server.cio.CIO
+import io.ktor.server.engine.EmbeddedServer
+import io.ktor.server.engine.embeddedServer
+import io.ktor.server.request.receiveMultipart
+import io.ktor.server.response.respondFile
+import io.ktor.server.response.respondText
+import io.ktor.server.routing.get
+import io.ktor.server.routing.post
+import io.ktor.server.routing.routing
+import io.ktor.server.websocket.WebSockets
+import io.ktor.server.websocket.webSocket
+import io.ktor.websocket.CloseReason
+import io.ktor.websocket.DefaultWebSocketSession
+import io.ktor.websocket.Frame
+import io.ktor.websocket.close
+import io.ktor.websocket.readText
 import kotlinx.coroutines.channels.ClosedReceiveChannelException
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import org.json.JSONObject
 import java.io.File
 import java.time.Duration
@@ -27,17 +36,26 @@ class ChatServer(
     private var engine: EmbeddedServer<*, *>? = null
     private val clients = mutableSetOf<DefaultWebSocketSession>()
     private val history = mutableListOf<ChatMessage>()
-    private val files = mutableMapOf<String, Pair<File, String>>()  // fileId -> (file, displayName)
+    private val files = mutableMapOf<String, Pair<File, String>>()
 
     fun start() {
         engine = embeddedServer(CIO, port = port, host = "0.0.0.0") {
             install(WebSockets) {
                 pingPeriod = Duration.ofSeconds(15)
                 timeout = Duration.ofSeconds(15)
+                maxFrameSize = Long.MAX_VALUE
+                masking = false
             }
             routing {
                 get("/") {
                     call.respondText(WEB_UI_HTML, ContentType.Text.Html)
+                }
+                get("/api/info") {
+                    val json = JSONObject().apply {
+                        put("port", port)
+                        put("clients", clients.size)
+                    }.toString()
+                    call.respondText(json, ContentType.Application.Json)
                 }
                 webSocket("/ws") {
                     handleWebSocket(this)
@@ -48,38 +66,38 @@ class ChatServer(
                 get("/download/{id}") {
                     handleDownload(call)
                 }
-                get("/api/info") {
-                    call.respondText(
-                        """{"port":$port,"clients":${clients.size}}""",
-                        ContentType.Application.Json
-                    )
-                }
             }
         }.start(wait = false)
     }
 
     fun stop() {
-        try { engine?.stop(500, 2000) } catch (e: Exception) {}
+        try {
+            engine?.stop(500, 2000)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        engine = null
     }
 
     private suspend fun handleWebSocket(session: DefaultWebSocketSession) {
         clients.add(session)
         try {
-            // Gửi history cho client mới
+            // Gửi lịch sử cho client mới (50 tin gần nhất)
             history.takeLast(50).forEach { msg ->
                 session.send(Frame.Text(messageToJson(msg)))
             }
+            // Vòng lặp nhận tin
             for (frame in session.incoming) {
                 if (frame is Frame.Text) {
                     val msg = ChatMessage.fromJson(frame.readText()) ?: continue
                     history.add(msg)
                     if (history.size > 200) history.removeAt(0)
                     onMessage(msg)
-                    broadcast(msg)
+                    broadcastSuspend(msg)
                 }
             }
         } catch (e: ClosedReceiveChannelException) {
-            // client đóng
+            // client đóng bình thường
         } catch (e: Exception) {
             e.printStackTrace()
         } finally {
@@ -99,51 +117,53 @@ class ChatServer(
         }.toString()
     }
 
-    fun broadcast(msg: ChatMessage) {
+    /** Gọi từ ngoài (UI) → phải gọi trong scope.launch {} */
+    suspend fun broadcastSuspend(msg: ChatMessage) {
         val payload = messageToJson(msg)
-        val toRemove = mutableListOf<DefaultWebSocketSession>()
-        clients.forEach { ws ->
+        val dead = mutableListOf<DefaultWebSocketSession>()
+        clients.toList().forEach { ws ->
             try {
-                // gọi suspend - dùng launch không cần vì đang trong coroutine
-                // đơn giản: dùng runBlocking? => không được
-                // giải pháp: dùng coroutine scope — nhưng ở đây ta chỉ broadcast từ
-                // onMessage (đã trong suspend context). Cần hàm suspend
+                ws.send(Frame.Text(payload))
             } catch (e: Exception) {
-                toRemove.add(ws)
+                dead.add(ws)
             }
         }
-        clients.removeAll(toRemove.toSet())
+        clients.removeAll(dead.toSet())
     }
 
-    private suspend fun handleUpload(call: ApplicationCall) {
+    private suspend fun handleUpload(call: io.ktor.server.application.ApplicationCall) {
         try {
             val multipart = call.receiveMultipart()
             var name: String? = null
             var savedFile: File? = null
             var fileId: String? = null
+
             multipart.forEachPart { part ->
                 when (part) {
-                    is io.ktor.http.content.PartData.FormItem -> {
+                    is PartData.FormItem -> {
                         if (part.name == "name") {
                             name = part.value
                         }
                         part.dispose()
                     }
-                    is io.ktor.http.content.PartData.FileItem -> {
+                    is PartData.FileItem -> {
                         val original = part.originalFileName ?: "file_${System.currentTimeMillis()}"
                         val display = name ?: original
-                        fileId = "f_${System.currentTimeMillis()}"
-                        savedFile = File(appContext.cacheDir, "upload_${fileId}_${display.replace("/", "_")}")
+                        val id = "f_${System.currentTimeMillis()}"
+                        val dest = File(appContext.cacheDir, "upload_${id}_${display.replace("/", "_")}")
                         part.streamProvider().use { input ->
-                            savedFile!!.outputStream().buffered().use { output ->
+                            dest.outputStream().buffered().use { output ->
                                 input.copyTo(output)
                             }
                         }
+                        fileId = id
+                        savedFile = dest
                         part.dispose()
                     }
                     else -> part.dispose()
                 }
             }
+
             val id = fileId
             val f = savedFile
             if (id != null && f != null) {
@@ -158,12 +178,14 @@ class ChatServer(
         }
     }
 
-    private suspend fun handleDownload(call: ApplicationCall) {
-        val id = call.parameters["id"] ?: run {
+    private suspend fun handleDownload(call: io.ktor.server.application.ApplicationCall) {
+        val id = call.parameters["id"]
+        if (id == null) {
             call.respondText("Missing id", status = HttpStatusCode.BadRequest)
             return
         }
-        val entry = files[id] ?: run {
+        val entry = files[id]
+        if (entry == null) {
             call.respondText("Not found", status = HttpStatusCode.NotFound)
             return
         }
