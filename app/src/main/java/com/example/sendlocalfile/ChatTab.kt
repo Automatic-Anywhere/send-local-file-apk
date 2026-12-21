@@ -1,9 +1,11 @@
 package com.example.sendlocalfile
 
+import android.app.DownloadManager
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
+import android.os.Environment
 import android.provider.OpenableColumns
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -99,8 +101,8 @@ fun ChatTab(
                     msg = msg,
                     isMine = msg.sender == myName,
                     serverBaseUrl = serverBaseUrl,
-                    onClickFile = { url ->
-                        openInBrowser(context, url)
+                    onClickFile = { url, name ->
+                        downloadFile(context, url, name)
                     }
                 )
             }
@@ -151,7 +153,7 @@ fun MessageBubble(
     msg: ChatMessage,
     isMine: Boolean,
     serverBaseUrl: String,
-    onClickFile: (String) -> Unit
+    onClickFile: (String, String) -> Unit
 ) {
     val bg = if (isMine) Color(0xFF0084FF) else Color(0xFFE4E6EB)
     val textColor = if (isMine) Color.White else Color.Black
@@ -181,7 +183,7 @@ fun MessageBubble(
                         if (msg.isFile) Modifier.clickable {
                             val fullUrl = if (msg.fileUrl.startsWith("http")) msg.fileUrl
                             else serverBaseUrl + msg.fileUrl
-                            onClickFile(fullUrl)
+                            onClickFile(fullUrl, msg.fileName)
                         } else Modifier
                     )
                     .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -201,7 +203,7 @@ fun MessageBubble(
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Nhấn để tải xuống",
+                            "⬇️ Nhấn để tải xuống",
                             color = textColor,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium
@@ -221,14 +223,22 @@ fun MessageBubble(
     }
 }
 
-private fun openInBrowser(context: Context, url: String) {
+private fun downloadFile(context: Context, url: String, fileName: String) {
     try {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(intent)
+        val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        val uri = Uri.parse(url)
+        val request = DownloadManager.Request(uri)
+            .setTitle(fileName)
+            .setDescription("Đang tải file...")
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+            .setAllowedOverMetered(true)
+            .setAllowedOverRoaming(true)
+        dm.enqueue(request)
+        Toast.makeText(context, "Đang tải: $fileName", Toast.LENGTH_SHORT).show()
     } catch (e: Exception) {
         e.printStackTrace()
+        Toast.makeText(context, "Lỗi tải: ${e.message}", Toast.LENGTH_LONG).show()
     }
 }
 
