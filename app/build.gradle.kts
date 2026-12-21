@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.sendlocalfile"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
     }
 
     buildTypes {
@@ -49,8 +49,21 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
-    // HTTP server nhúng
+    // HTTP server nhúng (dùng cho file + websocket)
     implementation("org.nanohttpd:nanohttpd:2.3.1")
+
+    // WebSocket cho chat real-time
+    implementation("org.java-websocket:Java-WebSocket:1.5.4")
+
+    // QR generate
+    implementation("com.google.zxing:core:3.5.3")
+
+    // QR scan (camera)
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+
+    // HTTP client
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }
