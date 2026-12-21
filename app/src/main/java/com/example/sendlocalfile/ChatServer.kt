@@ -18,11 +18,10 @@ class ChatServer(
 
     private val clients = mutableSetOf<WebSocket>()
     private val history = mutableListOf<ChatMessage>()
-    private val files = mutableMapOf<String, File>()  // fileId -> File
+    private val files = mutableMapOf<String, File>()
     private var httpServer: FileHttpServer? = null
 
     override fun onStart() {
-        // Start HTTP server cho upload/download (port + 1)
         httpServer = FileHttpServer(appContext, port + 1, files).also { it.start() }
     }
 
@@ -80,7 +79,7 @@ class ChatServer(
     }
 }
 
-/** HTTP server: POST /upload (nhận file), GET /download/{id} (trả file) */
+/** HTTP server: trang chủ + upload + download */
 class FileHttpServer(
     private val context: Context,
     port: Int,
@@ -88,11 +87,58 @@ class FileHttpServer(
 ) : NanoHTTPD(port) {
 
     override fun serve(session: IHTTPSession): Response {
+        val uri = session.uri ?: "/"
         return when {
-            session.uri == "/upload" && session.method == Method.POST -> handleUpload(session)
-            session.uri?.startsWith("/download/") == true -> handleDownload(session.uri!!.removePrefix("/download/"))
-            else -> newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "Not found")
+            uri == "/" && session.method == Method.GET -> serveIndex()
+            uri == "/upload" && session.method == Method.POST -> handleUpload(session)
+            uri.startsWith("/download/") -> handleDownload(uri.removePrefix("/download/"))
+            else -> newFixedLengthResponse(
+                Response.Status.NOT_FOUND,
+                "text/html; charset=utf-8",
+                "<html><body style='font-family:sans-serif;padding:20px'><h2>404 - Không tìm thấy</h2>"
+            )
         }
+    }
+
+    private fun serveIndex(): Response {
+        val fileList = files.entries.toList()
+        val html = buildString {
+            append("<!DOCTYPE html><html><head><meta charset='utf-8'>")
+            append("<meta name='viewport' content='width=device-width,initial-scale=1'>")
+            append("<title>Send Local File</title>")
+            append("<style>body{font-family:sans-serif;padding:20px;max-width:600px;margin:auto;background:#f5f5f5}")
+            append("h1{color:#1976d2;font-size:22px}")
+            append(".file-card{background:white;padding:14px;border-radius:10px;margin:10px 0;")
+            append("box-shadow:0 1px 4px rgba(0,0,0,.08);display:flex;justify-content:space-between;align-items:center}")
+            append(".file-card a{text-decoration:none;color:#1976d2;font-weight:600}")
+            append(".file-card .name{flex:1;word-break:break-all}")
+            append(".file-card .size{color:#888;font-size:12px;margin-top:2px}")
+            append(".empty{color:#888;text-align:center;padding:40px}")
+            append("</style></head><body>")
+            append("<h1>📁 Share File</h1>")
+            if (fileList.isEmpty()) {
+                append("<p class='empty'>Chưa có file nào được chia sẻ.</p>")
+            } else {
+                append("<p style='color:#666'>Nhấn vào file để tải về:</p>")
+                fileList.forEach { (id, file) ->
+                    val sizeKb = file.length() / 1024
+                    val displayName = file.name.substringAfter("_", file.name)
+                    append("<div class='file-card'>")
+                    append("<div class='name'>")
+                    append("<a href='/download/$id'>📎 $displayName</a>")
+                    append("<div class='size'>$sizeKb KB</div>")
+                    append("</div>")
+                    append("<a href='/download/$id'>⬇️</a>")
+                    append("</div>")
+                }
+            }
+            append("</body></html>")
+        }
+        return newFixedLengthResponse(
+            Response.Status.OK,
+            "text/html; charset=utf-8",
+            html
+        )
     }
 
     private fun handleUpload(session: IHTTPSession): Response {
@@ -121,7 +167,7 @@ class FileHttpServer(
             Response.Status.NOT_FOUND, MIME_PLAINTEXT, "File not found"
         )
         val resp = newChunkedResponse(Response.Status.OK, "application/octet-stream", FileInputStream(f))
-        resp.addHeader("Content-Disposition", "attachment; filename=\"${f.name}\"")
+        resp.addHeader("Content-Disposition", "attachment; filename=\"${f.name.substringAfter("_", f.name)}\"")
         resp.addHeader("Content-Length", f.length().toString())
         return resp
     }
