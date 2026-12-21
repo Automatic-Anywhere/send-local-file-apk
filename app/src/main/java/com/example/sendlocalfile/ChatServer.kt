@@ -10,7 +10,7 @@ import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
 import io.ktor.server.application.install
 import io.ktor.server.cio.CIO
-import io.ktor.server.engine.EmbeddedServer
+import io.ktor.server.engine.ApplicationEngine
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.request.receiveMultipart
 import io.ktor.server.response.respondFile
@@ -23,17 +23,17 @@ import io.ktor.server.websocket.webSocket
 import io.ktor.websocket.DefaultWebSocketSession
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
+import io.ktor.utils.io.core.readBytes
 import kotlinx.coroutines.channels.ClosedReceiveChannelException
 import org.json.JSONObject
 import java.io.File
-import java.time.Duration
 
 class ChatServer(
     private val appContext: Context,
     private val port: Int,
     private val onMessage: (ChatMessage) -> Unit
 ) {
-    private var engine: EmbeddedServer<*, *>? = null
+    private var engine: ApplicationEngine? = null
     private val clients = mutableSetOf<DefaultWebSocketSession>()
     private val history = mutableListOf<ChatMessage>()
     private val files = mutableMapOf<String, Pair<File, String>>()
@@ -41,10 +41,7 @@ class ChatServer(
     fun start() {
         val server = embeddedServer(CIO, port = port, host = "0.0.0.0") {
             install(WebSockets) {
-                pingPeriod = Duration.ofSeconds(15)
-                timeout = Duration.ofSeconds(15)
-                maxFrameSize = Long.MAX_VALUE
-                masking = false
+                // Dùng config mặc định — không set pingPeriod/timeout (tránh lỗi type Duration)
             }
             routing {
                 get("/") {
@@ -150,11 +147,8 @@ class ChatServer(
                         val display = name ?: original
                         val id = "f_${System.currentTimeMillis()}"
                         val dest = File(appContext.cacheDir, "upload_${id}_${display.replace("/", "_")}")
-                        part.streamProvider().use { input ->
-                            dest.outputStream().buffered().use { output ->
-                                input.copyTo(output)
-                            }
-                        }
+                        val bytes = part.provider().readRemaining().readBytes()
+                        dest.writeBytes(bytes)
                         fileId = id
                         savedFile = dest
                         part.dispose()
