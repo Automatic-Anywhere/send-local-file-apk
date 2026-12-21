@@ -23,6 +23,10 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.asRequestBody
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
@@ -32,7 +36,7 @@ fun ChatTab(
     messages: List<ChatMessage>,
     myName: String,
     connected: Boolean,
-    serverBaseUrl: String,   // VD http://192.168.1.5:8081 (HTTP file server)
+    serverBaseUrl: String,
     onSendText: (String) -> Unit,
     onSendFile: (ChatMessage) -> Unit
 ) {
@@ -186,7 +190,6 @@ fun MessageBubble(msg: ChatMessage, isMine: Boolean, serverBaseUrl: String) {
 
 data class UploadResult(val url: String, val name: String, val size: Long)
 
-/** Upload file lên server qua HTTP POST, trả về URL download tương đối */
 suspend fun uploadFile(context: Context, uri: Uri, serverBaseUrl: String): UploadResult? {
     return withContext(Dispatchers.IO) {
         try {
@@ -196,16 +199,13 @@ suspend fun uploadFile(context: Context, uri: Uri, serverBaseUrl: String): Uploa
                 tmpFile.outputStream().use { output -> input.copyTo(output) }
             }
 
-            val client = okhttp3.OkHttpClient()
-            val body = okhttp3.MultipartBody.Builder()
-                .setType(okhttp3.MultipartBody.FORM)
+            val client = OkHttpClient()
+            val body = MultipartBody.Builder()
+                .setType(MultipartBody.FORM)
                 .addFormDataPart("name", name)
-                .addFormDataPart(
-                    "file", name,
-                    okhttp3.RequestBody.Companion.asRequestBody(tmpFile)
-                )
+                .addFormDataPart("file", name, tmpFile.asRequestBody())
                 .build()
-            val request = okhttp3.Request.Builder()
+            val request = Request.Builder()
                 .url("$serverBaseUrl/upload")
                 .post(body)
                 .build()
