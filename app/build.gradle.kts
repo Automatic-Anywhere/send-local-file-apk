@@ -54,17 +54,13 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
-    // Ktor server - gộp HTTP + WebSocket trên cùng port
+    // Ktor server (HTTP + WebSocket cùng port)
     implementation("io.ktor:ktor-server-core:2.3.12")
     implementation("io.ktor:ktor-server-cio:2.3.12")
     implementation("io.ktor:ktor-server-websockets:2.3.12")
-    implementation("io.ktor:ktor-server-content-negotiation:2.3.12")
-    implementation("io.ktor:ktor-serialization-kotlinx-json:2.3.12")
 
-    // Ktor client - cho việc join server
-    implementation("io.ktor:ktor-client-core:2.3.12")
-    implementation("io.ktor:ktor-client-cio:2.3.12")
-    implementation("io.ktor:ktor-client-websockets:2.3.12")
+    // OkHttp (WebSocket client + upload)
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     // QR
     implementation("com.google.zxing:core:3.5.3")
