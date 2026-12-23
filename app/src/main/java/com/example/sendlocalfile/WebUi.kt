@@ -1,8 +1,7 @@
 package com.example.sendlocalfile
 
 /**
- * HTML giao diện web giống app Android — giống hệt HTML_DESKTOP của Python
- * Serve tại GET / của ChatServer (Ktor)
+ * HTML giao diện web giống app Android — palette cao cấp Indigo/Purple
  */
 const val WEB_UI_HTML = """
 <!DOCTYPE html>
@@ -13,54 +12,56 @@ const val WEB_UI_HTML = """
 <title>Send Local File</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,Roboto,Segoe UI,sans-serif}
-html,body{height:100%;overflow:hidden;background:#f5f5f5}
+html,body{height:100%;overflow:hidden;background:#F8FAFC}
 body{display:flex;justify-content:center;height:100dvh}
-#app{display:flex;flex-direction:column;width:100%;max-width:900px;height:100%;background:white;box-shadow:0 0 40px rgba(0,0,0,.15);overflow:hidden}
-header{background:linear-gradient(135deg,#1976d2,#42a5f5);color:white;padding:14px 18px;box-shadow:0 2px 6px rgba(0,0,0,.12);flex-shrink:0}
+#app{display:flex;flex-direction:column;width:100%;max-width:900px;height:100%;background:white;box-shadow:0 0 40px rgba(99,102,241,.15);overflow:hidden}
+header{background:linear-gradient(135deg,#6366F1,#8B5CF6);color:white;padding:14px 18px;box-shadow:0 2px 6px rgba(99,102,241,.25);flex-shrink:0}
 header h1{font-size:17px;font-weight:700}
 header .sub{font-size:11px;opacity:.9;margin-top:3px;word-break:break-all}
-.tabs{display:flex;background:#1976d2;box-shadow:0 2px 4px rgba(0,0,0,.1);flex-shrink:0}
+.tabs{display:flex;background:#6366F1;box-shadow:0 2px 4px rgba(99,102,241,.25);flex-shrink:0}
 .tab{flex:1;padding:14px;text-align:center;cursor:pointer;font-size:14px;font-weight:500;color:rgba(255,255,255,.75);border-bottom:3px solid transparent;transition:all .2s}
 .tab:hover{background:rgba(255,255,255,.1)}
 .tab.active{color:white;border-bottom-color:white;font-weight:700}
 .panel{display:none;flex:1;flex-direction:column;overflow:hidden;min-height:0}
 .panel.active{display:flex}
-#messages{flex:1;overflow-y:auto;padding:16px;background:#f5f5f5;-webkit-overflow-scrolling:touch;min-height:0}
+#messages{flex:1;overflow-y:auto;padding:16px;background:#F8FAFC;-webkit-overflow-scrolling:touch;min-height:0}
 .msg{margin-bottom:14px;display:flex;flex-direction:column;max-width:75%}
 .msg.mine{margin-left:auto;align-items:flex-end}
 .msg.theirs{align-items:flex-start}
-.msg .sender{font-size:11px;color:#666;margin-bottom:3px;padding:0 12px;font-weight:600}
-.msg .bubble{padding:10px 14px;border-radius:18px;font-size:15px;word-wrap:break-word;position:relative;box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.msg.mine .bubble{background:#1976d2;color:white}
-.msg.theirs .bubble{background:white;color:#222}
-.msg .time{font-size:10px;color:#999;margin-top:3px;padding:0 4px}
+.msg .sender{font-size:11px;color:#64748B;margin-bottom:3px;padding:0 12px;font-weight:600}
+.msg .bubble{padding:10px 14px;border-radius:18px;font-size:15px;word-wrap:break-word;position:relative;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.msg.mine .bubble{background:#6366F1;color:white}
+.msg.theirs .bubble{background:white;color:#0F172A}
+.msg .time{font-size:10px;color:#94A3B8;margin-top:3px;padding:0 4px}
 .msg .file-bubble a{text-decoration:none;color:inherit;font-weight:600;display:block;margin-bottom:2px}
 .msg .file-bubble small{opacity:.8;font-size:11px}
-.msg .copy-btn-mini{position:absolute;top:-8px;right:-8px;background:white;border:1px solid #ddd;border-radius:50%;width:26px;height:26px;cursor:pointer;font-size:12px;display:none;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,.2);padding:0}
+.msg .copy-btn-mini{position:absolute;top:-8px;right:-8px;background:white;border:1px solid #E2E8F0;border-radius:50%;width:26px;height:26px;cursor:pointer;font-size:12px;display:none;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(15,23,42,.15);padding:0}
 .msg:hover .copy-btn-mini{display:flex}
-.input-bar{display:flex;gap:8px;padding:10px;border-top:1px solid #e0e0e0;background:white;align-items:center;box-shadow:0 -2px 6px rgba(0,0,0,.05);flex-shrink:0}
-.input-bar textarea{flex:1;padding:12px 16px;border:1px solid #ddd;border-radius:24px;resize:none;font-size:15px;outline:none;max-height:100px;font-family:inherit;min-width:0}
-.input-bar textarea:focus{border-color:#1976d2}
+.input-bar{display:flex;gap:8px;padding:10px;border-top:1px solid #E2E8F0;background:white;align-items:center;box-shadow:0 -2px 6px rgba(15,23,42,.05);flex-shrink:0}
+.input-bar textarea{flex:1;padding:12px 16px;border:1px solid #E2E8F0;border-radius:24px;resize:none;font-size:15px;outline:none;max-height:100px;font-family:inherit;min-width:0;background:#F8FAFC}
+.input-bar textarea:focus{border-color:#6366F1}
 .icon-btn{background:none;border:none;font-size:22px;cursor:pointer;padding:8px;border-radius:50%;transition:background .2s;width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.icon-btn:hover{background:#f0f0f0}
+.icon-btn:hover{background:#F1F5F9}
 .icon-btn:disabled{opacity:.4;cursor:not-allowed}
-.send-btn{background:#1976d2;color:white;border:none;width:44px;height:44px;border-radius:50%;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;transition:background .2s;flex-shrink:0}
-.send-btn:hover{background:#1565c0}
-.send-btn:disabled{background:#ccc;cursor:not-allowed}
-.share-panel{flex:1;overflow-y:auto;padding:20px;background:#f5f5f5;-webkit-overflow-scrolling:touch}
-.card{background:white;border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
-.card h3{font-size:13px;color:#666;margin-bottom:10px;font-weight:600}
-.card .url{font-size:16px;font-weight:600;word-break:break-all;margin-bottom:10px;color:#1976d2}
-.card .sub{font-size:11px;color:#888;margin-bottom:12px}
-.copy-btn{width:100%;padding:14px;background:#1976d2;color:white;border:none;border-radius:12px;cursor:pointer;font-size:15px;font-weight:600;transition:background .2s}
-.copy-btn:hover{background:#1565c0}
-.copy-btn.copied{background:#4caf50}
-.apk-btn{width:100%;padding:14px;background:#4caf50;color:white;border:none;border-radius:12px;cursor:pointer;font-size:15px;font-weight:600;transition:background .2s;text-decoration:none;display:block;text-align:center}
-.apk-btn:hover{background:#388e3c}
+.send-btn{background:#6366F1;color:white;border:none;width:44px;height:44px;border-radius:50%;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;transition:background .2s;flex-shrink:0}
+.send-btn:hover{background:#4F46E5}
+.send-btn:disabled{background:#CBD5E1;cursor:not-allowed}
+.share-panel{flex:1;overflow-y:auto;padding:20px;background:#F8FAFC;-webkit-overflow-scrolling:touch}
+.card{background:white;border-radius
+.share-panel{flex:1;overflow-y:auto;padding:20px;background:#F8FAFC;-webkit-overflow-scrolling:touch}
+.card{background:white;border-radius:20px;padding:20px;margin-bottom:16px;box-shadow:0 2px 10px rgba(15,23,42,.08)}
+.card h3{font-size:13px;color:#64748B;margin-bottom:10px;font-weight:600}
+.card .url{font-size:16px;font-weight:700;word-break:break-all;margin-bottom:10px;color:#6366F1}
+.card .sub{font-size:11px;color:#94A3B8;margin-bottom:14px}
+.copy-btn{width:100%;padding:14px;background:#6366F1;color:white;border:none;border-radius:12px;cursor:pointer;font-size:15px;font-weight:600;transition:background .2s}
+.copy-btn:hover{background:#4F46E5}
+.copy-btn.copied{background:#10B981}
+.apk-btn{width:100%;padding:14px;background:#10B981;color:white;border:none;border-radius:12px;cursor:pointer;font-size:15px;font-weight:600;transition:background .2s;text-decoration:none;display:block;text-align:center}
+.apk-btn:hover{background:#059669}
 .qr-container{text-align:center;padding:12px 0}
-.qr-container img{max-width:260px;width:100%;border-radius:12px;padding:10px;background:white;border:1px solid #e0e0e0}
-.qr-container p{font-size:12px;color:#666;margin-top:10px}
-.uploading{height:3px;background:#1976d2;display:none}
+.qr-container img{max-width:260px;width:100%;border-radius:14px;padding:10px;background:white;border:1px solid #E2E8F0}
+.qr-container p{font-size:12px;color:#94A3B8;margin-top:10px}
+.uploading{height:3px;background:#6366F1;display:none}
 </style>
 </head>
 <body>
@@ -101,7 +102,7 @@ header .sub{font-size:11px;opacity:.9;margin-top:3px;word-break:break-all}
       <div class="card">
         <h3>📲 Tải app Android (APK)</h3>
         <div class="sub">Cài đặt app để chat đầy đủ tính năng</div>
-        <a class="apk-btn" id="downloadApkBtn" href="https://github.com/Automatic-Anywhere/send-local-file-apk/raw/main/app-debug.apk" target="_blank">⬇️ Tải APK</a>
+        <a class="apk-btn" id="downloadApkBtn" href="https://github.com/Automatic-Anywhere/send-local-file-apk/releases/download/latest/app-debug.apk" target="_blank">⬇️ Tải APK</a>
       </div>
     </div>
   </div>
