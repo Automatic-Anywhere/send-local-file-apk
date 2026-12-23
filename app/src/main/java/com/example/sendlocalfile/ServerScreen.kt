@@ -39,7 +39,6 @@ fun ServerScreen(
     var nameEditText by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
-        // Tên dùng chung — không phân biệt host/client
         myName = loadUserName(context)
         if (isHost) {
             val ip = getLocalIpAddress()
@@ -50,7 +49,10 @@ fun ServerScreen(
             val server = ChatServer(
                 appContext = context,
                 port = port,
-                onMessage = { msg -> messages.add(msg) }
+                onMessage = { msg ->
+                    // Host UI nhận tin từ client qua callback (host không nhận qua WS)
+                    messages.add(msg)
+                }
             )
             server.start()
             chatServer = server
@@ -180,22 +182,25 @@ fun ServerScreen(
                             timestamp = System.currentTimeMillis(),
                             isMine = true
                         )
-                        messages.add(msg)
                         if (isHost) {
+                            // Host: add local rồi broadcast cho clients
+                            messages.add(msg)
                             scope.launch {
                                 chatServer?.broadcastSuspend(msg)
                             }
                         } else {
+                            // Client: KHÔNG add local → đợi server echo → add 1 lần duy nhất
                             chatClient?.send(msg)
                         }
                     },
                     onSendFile = { msg ->
-                        messages.add(msg)
                         if (isHost) {
+                            messages.add(msg)
                             scope.launch {
                                 chatServer?.broadcastSuspend(msg)
                             }
                         } else {
+                            // Client: đợi echo từ server
                             chatClient?.send(msg)
                         }
                     }
@@ -227,7 +232,6 @@ fun ServerScreen(
                         myName = newName
                         saveUserName(context, newName)
                         if (!isHost) {
-                            // Client phải reconnect để server biết tên mới
                             chatClient?.disconnect()
                             statusText = "Đang kết nối lại..."
                             val client = ChatClient(
@@ -256,7 +260,6 @@ fun ServerScreen(
     }
 }
 
-/** Lấy tên người dùng từ SharedPreferences (dùng chung cho cả host/client) */
 fun loadUserName(context: android.content.Context): String {
     val prefs = context.getSharedPreferences("slf_prefs", android.content.Context.MODE_PRIVATE)
     val saved = prefs.getString("user_name", null)
