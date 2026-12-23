@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,13 +22,8 @@ fun HomeScreen(
     onJoinServer: () -> Unit
 ) {
     val context = LocalContext.current
-    // Tên người dùng cho cả 2 chế độ — hiển thị trước khi vào
-    var hostName by remember { mutableStateOf(loadOrCreateUserName(context, true)) }
-    var clientName by remember { mutableStateOf(loadOrCreateUserName(context, false)) }
-
-    var showEditHost by remember { mutableStateOf(false) }
-    var showEditClient by remember { mutableStateOf(false) }
-    var editText by remember { mutableStateOf("") }
+    // CHỈ 1 TÊN duy nhất — dùng chung cho cả 2 chế độ
+    var userName by remember { mutableStateOf(loadUserName(context)) }
 
     Box(
         modifier = Modifier
@@ -66,57 +61,71 @@ fun HomeScreen(
                 fontWeight = FontWeight.Medium
             )
 
-            Spacer(Modifier.height(56.dp))
+            Spacer(Modifier.height(48.dp))
 
-            // Card chọn chế độ
+            // Card nhập tên — dùng chung
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White)
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Filled.Person,
+                            contentDescription = null,
+                            tint = Color(0xFF6366F1),
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "Tên của bạn",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF0F172A)
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = userName,
+                        onValueChange = {
+                            userName = it
+                            saveUserName(context, it)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("VD: An, Bình...") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color(0xFF6366F1),
+                            unfocusedBorderColor = Color(0xFFE2E8F0),
+                            focusedContainerColor = Color(0xFFF8FAFC),
+                            unfocusedContainerColor = Color(0xFFF8FAFC)
+                        )
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+
+            // Card 2 nút — dùng chung tên ở trên
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
                 elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White)
             ) {
-                Column(modifier = Modifier.padding(24.dp)) {
-
-                    // ===== TẠO SERVER =====
-                    Text(
-                        "Tạo Server",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF64748B)
-                    )
-                    Spacer(Modifier.height(8.dp))
-
-                    // Ô tên người dùng cho chế độ tạo server
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
-                            value = hostName,
-                            onValueChange = {
-                                hostName = it
-                                saveUserName(context, it, true)
-                            },
-                            modifier = Modifier.weight(1f),
-                            label = { Text("Tên của bạn (chủ server)") },
-                            placeholder = { Text("VD: An, Bình...") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF6366F1),
-                                unfocusedBorderColor = Color(0xFFE2E8F0)
-                            )
-                        )
-                    }
-
+                Column(modifier = Modifier.padding(20.dp)) {
                     Button(
                         onClick = {
-                            if (hostName.trim().isEmpty()) {
-                                hostName = "Host"
-                                saveUserName(context, "Host", true)
+                            val finalName = userName.trim().ifEmpty {
+                                val def = "Host"
+                                userName = def
+                                saveUserName(context, def)
+                                def
                             }
+                            saveUserName(context, finalName)
                             onCreateServer()
                         },
                         modifier = Modifier
@@ -138,49 +147,17 @@ fun HomeScreen(
                         )
                     }
 
-                    Spacer(Modifier.height(24.dp))
-
-                    // ===== THAM GIA SERVER =====
-                    Text(
-                        "Tham gia Server",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF64748B)
-                    )
-                    Spacer(Modifier.height(8.dp))
-
-                    // Ô tên người dùng cho chế độ tham gia
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
-                            value = clientName,
-                            onValueChange = {
-                                clientName = it
-                                saveUserName(context, it, false)
-                            },
-                            modifier = Modifier.weight(1f),
-                            label = { Text("Tên của bạn") },
-                            placeholder = { Text("VD: An, Bình...") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF6366F1),
-                                unfocusedBorderColor = Color(0xFFE2E8F0)
-                            )
-                        )
-                    }
+                    Spacer(Modifier.height(14.dp))
 
                     OutlinedButton(
                         onClick = {
-                            if (clientName.trim().isEmpty()) {
+                            val finalName = userName.trim().ifEmpty {
                                 val def = "Client-${(1000..9999).random()}"
-                                clientName = def
-                                saveUserName(context, def, false)
+                                userName = def
+                                saveUserName(context, def)
+                                def
                             }
+                            saveUserName(context, finalName)
                             onJoinServer()
                         },
                         modifier = Modifier
