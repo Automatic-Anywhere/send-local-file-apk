@@ -24,10 +24,12 @@ fun HomeScreen(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFF1976D2),
-                        Color(0xFF42A5F5),
-                        Color(0xFFF5F5F5)
-                    )
+                        Color(0xFF6366F1),
+                        Color(0xFF8B5CF6),
+                        Color(0xFFF8FAFC)
+                    ),
+                    startY = 0f,
+                    endY = 1400f
                 )
             )
     ) {
@@ -40,54 +42,66 @@ fun HomeScreen(
         ) {
             Text(
                 "Send Local File",
-                fontSize = 34.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 38.sp,
+                fontWeight = FontWeight.ExtraBold,
                 color = Color.White
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 "Chia sẻ file & chat trong mạng LAN",
                 fontSize = 14.sp,
-                color = Color.White.copy(alpha = 0.9f)
+                color = Color.White.copy(alpha = 0.92f),
+                fontWeight = FontWeight.Medium
             )
 
-            Spacer(Modifier.height(56.dp))
+            Spacer(Modifier.height(64.dp))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+                shape = RoundedCornerShape(24.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White)
             ) {
-                Column(modifier = Modifier.padding(20.dp)) {
+                Column(modifier = Modifier.padding(24.dp)) {
                     Button(
                         onClick = onCreateServer,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(64.dp),
-                        shape = RoundedCornerShape(14.dp),
+                            .height(68.dp),
+                        shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF1976D2)
+                            containerColor = Color(0xFF6366F1)
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(
+                            defaultElevation = 4.dp
                         )
                     ) {
-                        Text("🖥️  Tạo Server", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "🖥️  Tạo Server",
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
                     }
 
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(16.dp))
 
                     OutlinedButton(
                         onClick = onJoinServer,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(64.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFF1976D2))
+                            .height(68.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFF6366F1)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = Color(0xFF6366F1)
+                        )
                     ) {
                         Text(
                             "📱  Tham gia Server",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF1976D2)
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF6366F1)
                         )
                     }
                 }
