@@ -123,9 +123,8 @@ class ChatServer(
 
     private suspend fun handleWebSocket(session: DefaultWebSocketSession) {
         clients.add(session)
-        println("[WS] Client connected - total ${clients.size}")
         try {
-            // Gửi history cho client mới (bao gồm cả tin của chính client đó)
+            // Gửi history cho client mới
             history.takeLast(100).forEach { msg ->
                 session.send(Frame.Text(messageToJson(msg)))
             }
@@ -134,9 +133,10 @@ class ChatServer(
                     val msg = ChatMessage.fromJson(frame.readText()) ?: continue
                     history.add(msg)
                     if (history.size > 200) history.removeAt(0)
+                    // Callback cho host UI (host là server, không nhận qua WS)
                     onMessage(msg)
-                    // QUAN TRỌNG: skip session gửi → client không nhận lại tin của chính mình
-                    broadcastExcept(session, msg)
+                    // Broadcast cho TẤT CẢ client (kể cả sender → sender nhận echo → không cần add local)
+                    broadcastSuspend(msg)
                 }
             }
         } catch (e: ClosedReceiveChannelException) {
@@ -144,7 +144,6 @@ class ChatServer(
             e.printStackTrace()
         } finally {
             clients.remove(session)
-            println("[WS] Client disconnected - total ${clients.size}")
         }
     }
 
@@ -160,23 +159,7 @@ class ChatServer(
         }.toString()
     }
 
-    /** Broadcast cho tất cả client TRỪ session gửi */
-    private suspend fun broadcastExcept(sender: DefaultWebSocketSession?, msg: ChatMessage) {
-        val payload = messageToJson(msg)
-        val dead = mutableListOf<DefaultWebSocketSession>()
-        clients.toList().forEach { ws ->
-            if (ws !== sender) {
-                try {
-                    ws.send(Frame.Text(payload))
-                } catch (e: Exception) {
-                    dead.add(ws)
-                }
-            }
-        }
-        clients.removeAll(dead.toSet())
-    }
-
-    /** Broadcast cho tất cả client (dùng khi host gửi tin) */
+    /** Broadcast cho TẤT CẢ client (kể cả sender) */
     suspend fun broadcastSuspend(msg: ChatMessage) {
         val payload = messageToJson(msg)
         val dead = mutableListOf<DefaultWebSocketSession>()
