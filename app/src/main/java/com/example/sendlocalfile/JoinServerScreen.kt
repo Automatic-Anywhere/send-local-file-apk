@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -30,10 +32,16 @@ fun JoinServerScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var url by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
     var savedServers by remember { mutableStateOf(SavedServers.load(context)) }
     var error by remember { mutableStateOf<String?>(null) }
     val onlineStatus = remember { mutableStateMapOf<String, Boolean?>() }
     var checking by remember { mutableStateOf(false) }
+    var showRenameDialog by remember { mutableStateOf<ServerEntry?>(null) }
+    var renameText by remember { mutableStateOf("") }
+    var showAddNameDialog by remember { mutableStateOf(false) }
+    var pendingAddUrl by remember { mutableStateOf("") }
+    var pendingAddName by remember { mutableStateOf("") }
 
     val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
         result.contents?.let { scanned ->
@@ -52,51 +60,66 @@ fun JoinServerScreen(
     }
 
     fun checkAllServers() {
-        checking = true
         scope.launch {
             savedServers.forEach { s ->
-                onlineStatus[s] = null
+                if (onlineStatus[s.url] == null) {
+                    onlineStatus[s.url] = null
+                }
             }
             savedServers.forEach { s ->
-                val online = SavedServers.checkOnline(s)
-                onlineStatus[s] = online
+                val online = SavedServers.checkOnline(s.url)
+                onlineStatus[s.url] = online
             }
-            checking = false
         }
     }
 
-    LaunchedEffect(savedServers) {
-        checkAllServers()
+    // Auto-check mỗi 5 giây
+    LaunchedEffect(Unit) {
+        while (isActive) {
+            checkAllServers()
+            delay(5000)
+        }
     }
 
-    fun join(rawUrl: String) {
+    fun promptAndJoin(rawUrl: String) {
         val u = rawUrl.trim().trimEnd('/')
         if (u.isEmpty()) {
             error = "Nhập URL trước"
             return
         }
         val fixed = if (!u.startsWith("http")) "http://$u" else u
+        pendingAddUrl = fixed
+        // Nếu người dùng đã nhập tên ở ô riêng → dùng luôn
+        pendingAddName = name.trim()
+        showAddNameDialog = true
+    }
+
+    fun confirmAddAndJoin() {
+        val fixed = pendingAddUrl
+        val nm = pendingAddName.trim().ifEmpty { fixed }
         scope.launch {
             val online = SavedServers.checkOnline(fixed)
             if (!online) {
                 error = "Server đang offline: $fixed"
+                showAddNameDialog = false
                 return@launch
             }
-            SavedServers.add(context, fixed)
+            SavedServers.add(context, fixed, nm)
             savedServers = SavedServers.load(context)
+            showAddNameDialog = false
             onJoined(fixed)
         }
     }
 
-    fun clickSaved(s: String) {
+    fun clickSaved(entry: ServerEntry) {
         scope.launch {
-            val online = onlineStatus[s] ?: SavedServers.checkOnline(s)
+            val online = onlineStatus[entry.url] ?: SavedServers.checkOnline(entry.url)
             if (online != true) {
-                onlineStatus[s] = false
-                error = "Server đang offline: $s"
+                onlineStatus[entry.url] = false
+                error = "Server đang offline: ${entry.name}"
                 return@launch
             }
-            onJoined(s)
+            onJoined(entry.url)
         }
     }
 
@@ -126,6 +149,15 @@ fun JoinServerScreen(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("Tên server (tùy chọn)") },
+                placeholder = { Text("VD: PC của An") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
 
             if (error != null) {
                 Spacer(Modifier.height(8.dp))
@@ -142,7 +174,7 @@ fun JoinServerScreen(
                     Text("📷  Quét QR")
                 }
                 Button(
-                    onClick = { join(url) },
+                    onClick = { promptAndJoin(url) },
                     modifier = Modifier.weight(1f)
                 ) {
                     Text("✅  Tham gia")
@@ -160,8 +192,10 @@ fun JoinServerScreen(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
-                TextButton(onClick = { checkAllServers() }, enabled = !checking) {
-                    Text(if (checking) "Đang kiểm tra..." else "🔄 Làm mới")
+                if (checking) {
+                    Text("Đang kiểm tra...", fontSize = 12.sp)
+                } else {
+                    Text("🔄 Tự động", fontSize = 12.sp)
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -174,8 +208,8 @@ fun JoinServerScreen(
                 )
             } else {
                 LazyColumn {
-                    items(savedServers) { s ->
-                        val status = onlineStatus[s]
+                    items(savedServers) { entry ->
+                        val status = onlineStatus[entry.url]
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -204,11 +238,17 @@ fun JoinServerScreen(
 
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        s,
+                                        entry.name,
                                         fontSize = 14.sp,
+                                        fontWeight = FontWeight.Medium,
                                         color = if (status == false)
                                             MaterialTheme.colorScheme.onSurfaceVariant
                                         else MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        entry.url,
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
                                         text = when (status) {
@@ -226,14 +266,13 @@ fun JoinServerScreen(
                                 }
 
                                 TextButton(onClick = {
-                                    SavedServers.remove(context, s)
-                                    savedServers = SavedServers.load(context)
-                                    onlineStatus.remove(s)
+                                    renameText = entry.name
+                                    showRenameDialog = entry
                                 }) {
-                                    Text("Xóa")
+                                    Text("✏️")
                                 }
                                 Button(
-                                    onClick = { clickSaved(s) },
+                                    onClick = { clickSaved(entry) },
                                     enabled = status != false
                                 ) {
                                     Text("Vào")
@@ -244,5 +283,90 @@ fun JoinServerScreen(
                 }
             }
         }
+    }
+
+    // Dialog đặt tên khi thêm mới
+    if (showAddNameDialog) {
+        AlertDialog(
+            onDismissRequest = { showAddNameDialog = false },
+            title = { Text("Đặt tên cho server") },
+            text = {
+                Column {
+                    Text(
+                        "URL: $pendingAddUrl",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = pendingAddName,
+                        onValueChange = { pendingAddName = it },
+                        label = { Text("Tên server") },
+                        placeholder = { Text("VD: PC của An") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = { confirmAddAndJoin() }) {
+                    Text("Tham gia")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddNameDialog = false }) {
+                    Text("Hủy")
+                }
+            }
+        )
+    }
+
+    // Dialog đổi tên server đã có
+    val renaming = showRenameDialog
+    if (renaming != null) {
+        AlertDialog(
+            onDismissRequest = { showRenameDialog = null },
+            title = { Text("Đổi tên server") },
+            text = {
+                Column {
+                    Text(
+                        "URL: ${renaming.url}",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = renameText,
+                        onValueChange = { renameText = it },
+                        label = { Text("Tên mới") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = {
+                        SavedServers.remove(context, renaming.url)
+                        savedServers = SavedServers.load(context)
+                        onlineStatus.remove(renaming.url)
+                        showRenameDialog = null
+                    }) {
+                        Text("Xóa server", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    SavedServers.rename(context, renaming.url, renameText)
+                    savedServers = SavedServers.load(context)
+                    showRenameDialog = null
+                }) {
+                    Text("Lưu")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRenameDialog = null }) {
+                    Text("Hủy")
+                }
+            }
+        )
     }
 }
