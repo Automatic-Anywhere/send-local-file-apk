@@ -6,6 +6,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -34,17 +35,17 @@ fun ServerScreen(
     val messages = remember { mutableStateListOf<ChatMessage>() }
     var myName by remember { mutableStateOf("") }
 
-    // Dialog đổi tên người dùng
     var showNameDialog by remember { mutableStateOf(false) }
     var nameEditText by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
+        // Tên dùng chung — không phân biệt host/client
+        myName = loadUserName(context)
         if (isHost) {
             val ip = getLocalIpAddress()
             val port = 8080
             val hostUrl = "http://$ip:$port"
             activeUrl = hostUrl
-            myName = loadOrCreateUserName(context, isHost = true)
 
             val server = ChatServer(
                 appContext = context,
@@ -56,7 +57,6 @@ fun ServerScreen(
             connected = true
             statusText = "Server đang chạy"
         } else {
-            myName = loadOrCreateUserName(context, isHost = false)
             statusText = "Đang kết nối..."
             val client = ChatClient(
                 url = activeUrl,
@@ -105,14 +105,13 @@ fun ServerScreen(
                     }
                 },
                 actions = {
-                    // Nút hiển thị tên người dùng + đổi tên
                     TextButton(
                         onClick = {
                             nameEditText = myName
                             showNameDialog = true
                         }
                     ) {
-                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 myName,
                                 color = Color.White,
@@ -206,7 +205,6 @@ fun ServerScreen(
         }
     }
 
-    // Dialog đổi tên người dùng
     if (showNameDialog) {
         AlertDialog(
             onDismissRequest = { showNameDialog = false },
@@ -227,9 +225,9 @@ fun ServerScreen(
                     onClick = {
                         val newName = nameEditText.trim().ifEmpty { myName }
                         myName = newName
-                        saveUserName(context, newName, isHost)
-                        // Nếu là client → phải kết nối lại để server biết tên mới
+                        saveUserName(context, newName)
                         if (!isHost) {
+                            // Client phải reconnect để server biết tên mới
                             chatClient?.disconnect()
                             statusText = "Đang kết nối lại..."
                             val client = ChatClient(
@@ -258,23 +256,17 @@ fun ServerScreen(
     }
 }
 
-/**
- * Lấy tên người dùng từ SharedPreferences; nếu chưa có → tạo mới.
- * - Host dùng tên riêng (mặc định "Host")
- * - Client dùng tên "Client-XXXX"
- */
-fun loadOrCreateUserName(context: android.content.Context, isHost: Boolean): String {
+/** Lấy tên người dùng từ SharedPreferences (dùng chung cho cả host/client) */
+fun loadUserName(context: android.content.Context): String {
     val prefs = context.getSharedPreferences("slf_prefs", android.content.Context.MODE_PRIVATE)
-    val key = if (isHost) "user_name_host" else "user_name_client"
-    val saved = prefs.getString(key, null)
+    val saved = prefs.getString("user_name", null)
     if (saved != null && saved.isNotEmpty()) return saved
-    val defaultName = if (isHost) "Host" else "Client-${(1000..9999).random()}"
-    prefs.edit().putString(key, defaultName).apply()
+    val defaultName = "User-${(1000..9999).random()}"
+    prefs.edit().putString("user_name", defaultName).apply()
     return defaultName
 }
 
-fun saveUserName(context: android.content.Context, name: String, isHost: Boolean) {
+fun saveUserName(context: android.content.Context, name: String) {
     val prefs = context.getSharedPreferences("slf_prefs", android.content.Context.MODE_PRIVATE)
-    val key = if (isHost) "user_name_host" else "user_name_client"
-    prefs.edit().putString(key, name).apply()
+    prefs.edit().putString("user_name", name).apply()
 }
