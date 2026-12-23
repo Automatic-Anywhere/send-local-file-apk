@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 sealed class Screen {
     object Home : Screen()
     object JoinServer : Screen()
-    data class Server(val url: String, val isHost: Boolean) : Screen()
+    data class Server(val url: String, val isHost: Boolean, val name: String) : Screen()
 }
 
 class MainActivity : ComponentActivity() {
@@ -34,22 +34,22 @@ fun AppNavigation() {
 
     when (val s = screen) {
         Screen.Home -> HomeScreen(
-            onCreateServer = { screen = Screen.Server("", isHost = true) },
+            onCreateServer = { screen = Screen.Server("", isHost = true, name = "Host") },
             onJoinServer = { screen = Screen.JoinServer }
         )
         Screen.JoinServer -> JoinServerScreen(
             onBack = { screen = Screen.Home },
-            onJoined = { url -> screen = Screen.Server(url, isHost = false) }
+            onJoined = { url, name -> screen = Screen.Server(url, isHost = false, name = name) }
         )
         is Screen.Server -> ServerScreen(
             serverUrl = s.url,
             isHost = s.isHost,
+            serverName = s.name,
             onBack = { screen = Screen.Home }
         )
     }
 }
 
-/** Lấy IP WiFi của máy (IPv4, không loopback) */
 fun getLocalIpAddress(): String {
     return try {
         java.net.NetworkInterface.getNetworkInterfaces().toList()
