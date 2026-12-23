@@ -124,7 +124,8 @@ class ChatServer(
     private suspend fun handleWebSocket(session: DefaultWebSocketSession) {
         clients.add(session)
         try {
-            history.takeLast(50).forEach { msg ->
+            // Gửi toàn bộ history cho client mới (kể cả tin của chính client đó)
+            history.takeLast(100).forEach { msg ->
                 session.send(Frame.Text(messageToJson(msg)))
             }
             for (frame in session.incoming) {
@@ -133,7 +134,8 @@ class ChatServer(
                     history.add(msg)
                     if (history.size > 200) history.removeAt(0)
                     onMessage(msg)
-                    broadcastSuspend(msg)
+                    // Broadcast cho các client KHÁC (không gửi lại cho người gửi)
+                    broadcastExcept(session, msg)
                 }
             }
         } catch (e: ClosedReceiveChannelException) {
@@ -156,6 +158,23 @@ class ChatServer(
         }.toString()
     }
 
+    /** Broadcast cho tất cả client TRỪ session gửi */
+    private suspend fun broadcastExcept(sender: DefaultWebSocketSession?, msg: ChatMessage) {
+        val payload = messageToJson(msg)
+        val dead = mutableListOf<DefaultWebSocketSession>()
+        clients.toList().forEach { ws ->
+            if (ws !== sender) {
+                try {
+                    ws.send(Frame.Text(payload))
+                } catch (e: Exception) {
+                    dead.add(ws)
+                }
+            }
+        }
+        clients.removeAll(dead.toSet())
+    }
+
+    /** Broadcast cho tất cả client (dùng khi host gửi tin) */
     suspend fun broadcastSuspend(msg: ChatMessage) {
         val payload = messageToJson(msg)
         val dead = mutableListOf<DefaultWebSocketSession>()
