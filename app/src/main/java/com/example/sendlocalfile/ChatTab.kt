@@ -85,15 +85,15 @@ fun ChatTab(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(Color(0xFFF8FAFC))
     ) {
         if (!connected) {
-            Surface(color = MaterialTheme.colorScheme.errorContainer) {
+            Surface(color = Color(0xFFFEE2E2)) {
                 Text(
                     "Chưa kết nối...",
                     modifier = Modifier.fillMaxWidth().padding(8.dp),
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onErrorContainer
+                    color = Color(0xFFDC2626)
                 )
             }
         }
@@ -104,7 +104,7 @@ fun ChatTab(
                 .weight(1f)
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp),
-            contentPadding = PaddingValues(vertical = 8.dp)
+            contentPadding = PaddingValues(vertical = 12.dp)
         ) {
             items(messages) { msg ->
                 MessageBubble(
@@ -119,13 +119,16 @@ fun ChatTab(
         }
 
         if (uploading) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+                color = Color(0xFF6366F1)
+            )
         }
 
         Surface(
             tonalElevation = 4.dp,
-            color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 6.dp
+            color = Color.White,
+            shadowElevation = 8.dp
         ) {
             Row(
                 modifier = Modifier
@@ -141,19 +144,23 @@ fun ChatTab(
                     Icon(
                         Icons.Filled.AttachFile,
                         contentDescription = "Gửi file",
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = Color(0xFF6366F1)
                     )
                 }
                 OutlinedTextField(
                     value = input,
                     onValueChange = { input = it },
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text("Nhập tin nhắn...") },
+                    placeholder = {
+                        Text("Nhập tin nhắn...", color = Color(0xFF94A3B8))
+                    },
                     maxLines = 4,
                     shape = RoundedCornerShape(24.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                        focusedBorderColor = Color(0xFF6366F1),
+                        unfocusedBorderColor = Color(0xFFE2E8F0),
+                        focusedContainerColor = Color(0xFFF8FAFC),
+                        unfocusedContainerColor = Color(0xFFF8FAFC)
                     )
                 )
                 Spacer(Modifier.width(8.dp))
@@ -167,7 +174,7 @@ fun ChatTab(
                     enabled = connected && input.isNotBlank(),
                     modifier = Modifier.size(48.dp),
                     colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primary
+                        containerColor = Color(0xFF6366F1)
                     )
                 ) {
                     Icon(
@@ -190,8 +197,8 @@ fun MessageBubble(
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    val bg = if (isMine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-    val textColor = if (isMine) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+    val bg = if (isMine) Color(0xFF6366F1) else Color.White
+    val textColor = if (isMine) Color.White else Color(0xFF0F172A)
     val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(msg.timestamp))
 
     Row(
@@ -206,9 +213,9 @@ fun MessageBubble(
                 Text(
                     msg.sender,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 12.dp, bottom = 2.dp)
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF64748B),
+                    modifier = Modifier.padding(start = 12.dp, bottom = 3.dp)
                 )
             }
             Row(
@@ -216,7 +223,10 @@ fun MessageBubble(
             ) {
                 Box(
                     modifier = Modifier
-                        .background(bg, RoundedCornerShape(18.dp))
+                        .background(
+                            color = bg,
+                            shape = RoundedCornerShape(18.dp)
+                        )
                         .then(
                             if (msg.isFile) Modifier.clickable {
                                 val fullUrl = if (msg.fileUrl.startsWith("http")) msg.fileUrl
@@ -224,7 +234,7 @@ fun MessageBubble(
                                 onClickFile(fullUrl, msg.fileName)
                             } else Modifier
                         )
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
                 ) {
                     if (msg.isFile) {
                         Column {
@@ -236,7 +246,7 @@ fun MessageBubble(
                             )
                             Text(
                                 "${msg.fileSize / 1024} KB",
-                                color = textColor.copy(alpha = 0.8f),
+                                color = textColor.copy(alpha = 0.75f),
                                 fontSize = 11.sp
                             )
                             Spacer(Modifier.height(4.dp))
@@ -274,8 +284,8 @@ fun MessageBubble(
             Text(
                 time,
                 fontSize = 10.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                color = Color(0xFF94A3B8),
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp)
             )
         }
     }
