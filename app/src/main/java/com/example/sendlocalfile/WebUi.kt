@@ -1,7 +1,8 @@
 package com.example.sendlocalfile
 
 /**
- * HTML giao diện web giống app Android, phục vụ tại GET /
+ * HTML giao diện web giống app Android — giống hệt HTML_DESKTOP của Python
+ * Serve tại GET / của ChatServer (Ktor)
  */
 const val WEB_UI_HTML = """
 <!DOCTYPE html>
@@ -13,51 +14,53 @@ const val WEB_UI_HTML = """
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,Roboto,Segoe UI,sans-serif}
 html,body{height:100%;overflow:hidden;background:#f5f5f5}
-body{display:flex;justify-content:center}
-#app{display:flex;flex-direction:column;width:100%;max-width:900px;height:100vh;background:white;box-shadow:0 0 30px rgba(0,0,0,.1)}
-header{background:#1976d2;color:white;padding:12px 16px;box-shadow:0 2px 4px rgba(0,0,0,.1)}
-header h1{font-size:16px;font-weight:600}
-header .sub{font-size:11px;opacity:.85;margin-top:2px;word-break:break-all}
-.tabs{display:flex;background:white;border-bottom:1px solid #e0e0e0}
-.tab{flex:1;padding:14px;text-align:center;cursor:pointer;font-size:14px;font-weight:500;border-bottom:3px solid transparent;transition:all .2s}
-.tab:hover{background:#f5f5f5}
-.tab.active{color:#1976d2;border-bottom-color:#1976d2}
-.panel{display:none;flex:1;flex-direction:column;overflow:hidden}
+body{display:flex;justify-content:center;height:100dvh}
+#app{display:flex;flex-direction:column;width:100%;max-width:900px;height:100%;background:white;box-shadow:0 0 40px rgba(0,0,0,.15);overflow:hidden}
+header{background:linear-gradient(135deg,#1976d2,#42a5f5);color:white;padding:14px 18px;box-shadow:0 2px 6px rgba(0,0,0,.12);flex-shrink:0}
+header h1{font-size:17px;font-weight:700}
+header .sub{font-size:11px;opacity:.9;margin-top:3px;word-break:break-all}
+.tabs{display:flex;background:#1976d2;box-shadow:0 2px 4px rgba(0,0,0,.1);flex-shrink:0}
+.tab{flex:1;padding:14px;text-align:center;cursor:pointer;font-size:14px;font-weight:500;color:rgba(255,255,255,.75);border-bottom:3px solid transparent;transition:all .2s}
+.tab:hover{background:rgba(255,255,255,.1)}
+.tab.active{color:white;border-bottom-color:white;font-weight:700}
+.panel{display:none;flex:1;flex-direction:column;overflow:hidden;min-height:0}
 .panel.active{display:flex}
-#messages{flex:1;overflow-y:auto;padding:16px}
-.msg{margin-bottom:12px;display:flex;flex-direction:column;max-width:75%}
+#messages{flex:1;overflow-y:auto;padding:16px;background:#f5f5f5;-webkit-overflow-scrolling:touch;min-height:0}
+.msg{margin-bottom:14px;display:flex;flex-direction:column;max-width:75%}
 .msg.mine{margin-left:auto;align-items:flex-end}
 .msg.theirs{align-items:flex-start}
-.msg .sender{font-size:11px;color:#666;margin-bottom:2px;padding:0 12px}
-.msg .bubble{padding:10px 14px;border-radius:18px;font-size:15px;word-wrap:break-word;position:relative}
-.msg.mine .bubble{background:#0084ff;color:white}
-.msg.theirs .bubble{background:#e4e6eb;color:black}
-.msg .time{font-size:10px;color:#888;margin-top:2px;padding:0 4px}
+.msg .sender{font-size:11px;color:#666;margin-bottom:3px;padding:0 12px;font-weight:600}
+.msg .bubble{padding:10px 14px;border-radius:18px;font-size:15px;word-wrap:break-word;position:relative;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.msg.mine .bubble{background:#1976d2;color:white}
+.msg.theirs .bubble{background:white;color:#222}
+.msg .time{font-size:10px;color:#999;margin-top:3px;padding:0 4px}
 .msg .file-bubble a{text-decoration:none;color:inherit;font-weight:600;display:block;margin-bottom:2px}
 .msg .file-bubble small{opacity:.8;font-size:11px}
-.msg .copy-btn-mini{position:absolute;top:-6px;right:-6px;background:white;border:1px solid #ddd;border-radius:50%;width:24px;height:24px;cursor:pointer;font-size:12px;display:none;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.msg .copy-btn-mini{position:absolute;top:-8px;right:-8px;background:white;border:1px solid #ddd;border-radius:50%;width:26px;height:26px;cursor:pointer;font-size:12px;display:none;align-items:center;justify-content:center;box-shadow:0 2px 4px rgba(0,0,0,.2);padding:0}
 .msg:hover .copy-btn-mini{display:flex}
-.input-bar{display:flex;gap:8px;padding:8px;border-top:1px solid #e0e0e0;background:white;align-items:center}
-.input-bar textarea{flex:1;padding:10px 14px;border:1px solid #ddd;border-radius:24px;resize:none;font-size:15px;outline:none;max-height:100px;font-family:inherit}
+.input-bar{display:flex;gap:8px;padding:10px;border-top:1px solid #e0e0e0;background:white;align-items:center;box-shadow:0 -2px 6px rgba(0,0,0,.05);flex-shrink:0}
+.input-bar textarea{flex:1;padding:12px 16px;border:1px solid #ddd;border-radius:24px;resize:none;font-size:15px;outline:none;max-height:100px;font-family:inherit;min-width:0}
 .input-bar textarea:focus{border-color:#1976d2}
-.icon-btn{background:none;border:none;font-size:22px;cursor:pointer;padding:8px;border-radius:50%;transition:background .2s}
+.icon-btn{background:none;border:none;font-size:22px;cursor:pointer;padding:8px;border-radius:50%;transition:background .2s;width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .icon-btn:hover{background:#f0f0f0}
 .icon-btn:disabled{opacity:.4;cursor:not-allowed}
-.send-btn{background:#1976d2;color:white;border:none;width:44px;height:44px;border-radius:50%;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;transition:background .2s}
+.send-btn{background:#1976d2;color:white;border:none;width:44px;height:44px;border-radius:50%;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;transition:background .2s;flex-shrink:0}
 .send-btn:hover{background:#1565c0}
 .send-btn:disabled{background:#ccc;cursor:not-allowed}
-.share-panel{padding:24px;overflow-y:auto}
-.card{background:white;border:1px solid #e0e0e0;border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
-.card h3{font-size:13px;color:#666;margin-bottom:8px;font-weight:500}
-.card .url{font-size:16px;font-weight:600;word-break:break-all;margin-bottom:12px}
-.copy-btn{width:100%;padding:12px;background:#1976d2;color:white;border:none;border-radius:8px;cursor:pointer;font-size:15px;font-weight:500}
+.share-panel{flex:1;overflow-y:auto;padding:20px;background:#f5f5f5;-webkit-overflow-scrolling:touch}
+.card{background:white;border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.card h3{font-size:13px;color:#666;margin-bottom:10px;font-weight:600}
+.card .url{font-size:16px;font-weight:600;word-break:break-all;margin-bottom:10px;color:#1976d2}
+.card .sub{font-size:11px;color:#888;margin-bottom:12px}
+.copy-btn{width:100%;padding:14px;background:#1976d2;color:white;border:none;border-radius:12px;cursor:pointer;font-size:15px;font-weight:600;transition:background .2s}
 .copy-btn:hover{background:#1565c0}
 .copy-btn.copied{background:#4caf50}
-.qr-container{text-align:center;padding:16px}
-.qr-container img{max-width:280px;width:100%;border:1px solid #e0e0e0;border-radius:12px;padding:12px;background:white}
-.qr-container p{font-size:12px;color:#666;margin-top:8px}
-.uploading{height:3px;background:linear-gradient(90deg,#1976d2 0%,#1976d2 50%,transparent 50%);background-size:200% 100%;animation:slide 1s linear infinite;display:none}
-@keyframes slide{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.apk-btn{width:100%;padding:14px;background:#4caf50;color:white;border:none;border-radius:12px;cursor:pointer;font-size:15px;font-weight:600;transition:background .2s;text-decoration:none;display:block;text-align:center}
+.apk-btn:hover{background:#388e3c}
+.qr-container{text-align:center;padding:12px 0}
+.qr-container img{max-width:260px;width:100%;border-radius:12px;padding:10px;background:white;border:1px solid #e0e0e0}
+.qr-container p{font-size:12px;color:#666;margin-top:10px}
+.uploading{height:3px;background:#1976d2;display:none}
 </style>
 </head>
 <body>
@@ -85,14 +88,20 @@ header .sub{font-size:11px;opacity:.85;margin-top:2px;word-break:break-all}
       <div class="card">
         <h3>🔗 Link local</h3>
         <div class="url" id="shareUrl">—</div>
+        <div class="sub">Mở link này trên browser (cùng WiFi) hoặc app Android</div>
         <button class="copy-btn" id="copyBtn">📋 Copy link</button>
       </div>
       <div class="card">
+        <h3>📱 Mã QR</h3>
         <div class="qr-container">
-          <h3 style="font-size:15px;color:#000;margin-bottom:12px">📱 Mã QR</h3>
-          <img id="qrImg" src="" alt="QR" style="display:none">
-          <p>Người khác quét QR này để mở app web</p>
+          <img id="qrImg" src="" alt="QR">
+          <p>Quét QR này để mở app web</p>
         </div>
+      </div>
+      <div class="card">
+        <h3>📲 Tải app Android (APK)</h3>
+        <div class="sub">Cài đặt app để chat đầy đủ tính năng</div>
+        <a class="apk-btn" id="downloadApkBtn" href="https://github.com/Automatic-Anywhere/send-local-file-apk/raw/main/app-debug.apk" target="_blank">⬇️ Tải APK</a>
       </div>
     </div>
   </div>
@@ -102,7 +111,7 @@ var ws = null;
 var myName = '';
 var serverUrl = location.origin;
 
-(function initName(){
+(function(){
   var saved = localStorage.getItem('slf_web_name');
   if (saved && saved.length > 0) {
     myName = saved;
@@ -112,40 +121,30 @@ var serverUrl = location.origin;
   }
 })();
 
-document.getElementById('headerTitle').textContent = '📱 Web Client';
 document.getElementById('headerSub').textContent = serverUrl + '  •  ' + myName;
 document.getElementById('shareUrl').textContent = serverUrl;
-
-// Vẽ QR bằng endpoint /qr của server
-function renderQR() {
-  var img = document.getElementById('qrImg');
-  img.src = '/qr?text=' + encodeURIComponent(serverUrl) + '&t=' + Date.now();
-  img.style.display = 'block';
-}
-renderQR();
+document.getElementById('qrImg').src = '/qr?text=' + encodeURIComponent(serverUrl) + '&t=' + Date.now();
 
 connect();
 
 function connect() {
   var proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(proto + '//' + location.host + '/ws');
-
   ws.onopen = function() {
     document.getElementById('sendBtn').disabled = false;
+    document.getElementById('headerSub').textContent = serverUrl + '  •  ' + myName + '  •  ✅ Connected';
   };
-
   ws.onmessage = function(ev) {
     try {
       var d = JSON.parse(ev.data);
       if (d.type === 'message') addMessage(d);
     } catch (e) {}
   };
-
   ws.onclose = function() {
     document.getElementById('sendBtn').disabled = true;
+    document.getElementById('headerSub').textContent = serverUrl + '  •  ' + myName + '  •  ❌ Disconnected';
     setTimeout(connect, 2000);
   };
-
   ws.onerror = function() {};
 }
 
@@ -154,14 +153,12 @@ function addMessage(msg) {
   var isMine = msg.sender === myName;
   var div = document.createElement('div');
   div.className = 'msg ' + (isMine ? 'mine' : 'theirs');
-
   if (!isMine) {
     var s = document.createElement('div');
     s.className = 'sender';
     s.textContent = msg.sender;
     div.appendChild(s);
   }
-
   var bubble = document.createElement('div');
   bubble.className = 'bubble';
   if (msg.fileUrl) {
@@ -177,8 +174,6 @@ function addMessage(msg) {
   } else {
     bubble.textContent = msg.text;
   }
-
-  // Nút copy góc trên bên phải của bubble
   var copyBtn = document.createElement('button');
   copyBtn.className = 'copy-btn-mini';
   copyBtn.title = 'Copy';
@@ -193,19 +188,9 @@ function addMessage(msg) {
         copyBtn.textContent = '✓';
         setTimeout(function(){ copyBtn.textContent = '📋'; }, 1000);
       });
-    } else {
-      var ta = document.createElement('textarea');
-      ta.value = copyText;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      copyBtn.textContent = '✓';
-      setTimeout(function(){ copyBtn.textContent = '📋'; }, 1000);
     }
   };
   bubble.appendChild(copyBtn);
-
   div.appendChild(bubble);
   var t = document.createElement('div');
   t.className = 'time';
