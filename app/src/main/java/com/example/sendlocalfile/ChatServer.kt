@@ -123,8 +123,9 @@ class ChatServer(
 
     private suspend fun handleWebSocket(session: DefaultWebSocketSession) {
         clients.add(session)
+        println("[WS] Client connected - total ${clients.size}")
         try {
-            // Gửi toàn bộ history cho client mới (kể cả tin của chính client đó)
+            // Gửi history cho client mới (bao gồm cả tin của chính client đó)
             history.takeLast(100).forEach { msg ->
                 session.send(Frame.Text(messageToJson(msg)))
             }
@@ -134,7 +135,7 @@ class ChatServer(
                     history.add(msg)
                     if (history.size > 200) history.removeAt(0)
                     onMessage(msg)
-                    // Broadcast cho các client KHÁC (không gửi lại cho người gửi)
+                    // QUAN TRỌNG: skip session gửi → client không nhận lại tin của chính mình
                     broadcastExcept(session, msg)
                 }
             }
@@ -143,6 +144,7 @@ class ChatServer(
             e.printStackTrace()
         } finally {
             clients.remove(session)
+            println("[WS] Client disconnected - total ${clients.size}")
         }
     }
 
