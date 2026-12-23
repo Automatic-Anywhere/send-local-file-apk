@@ -40,7 +40,9 @@ class ChatClient(
                             fileName = o.optString("fileName", ""),
                             fileSize = o.optLong("fileSize", 0L)
                         )
-                        if (msg.sender != name) onMessage(msg)
+                        // Add TẤT CẢ tin nhắn từ server (kể cả tin cũ của mình)
+                        // → khi vào lại thấy đủ history
+                        onMessage(msg)
                     }
                 } catch (e: Exception) {
                     e.printStackTrace()
