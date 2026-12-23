@@ -1,6 +1,5 @@
 package com.example.sendlocalfile
 
-import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -18,6 +17,7 @@ import kotlinx.coroutines.launch
 fun ServerScreen(
     serverUrl: String,
     isHost: Boolean,
+    serverName: String,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -71,19 +71,23 @@ fun ServerScreen(
         }
     }
 
+    val displayName = if (isHost) "🖥️ $serverName" else "📱 $serverName"
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Column {
                         Text(
-                            if (isHost) "🖥️ Server" else "📱 Client ($myName)",
+                            displayName,
                             fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
                         )
                         Text(
-                            if (isHost) activeUrl else "$activeUrl • $statusText",
-                            fontSize = 11.sp
+                            if (isHost) activeUrl else "$statusText",
+                            fontSize = 11.sp,
+                            maxLines = 1
                         )
                     }
                 },
@@ -148,9 +152,8 @@ fun ServerScreen(
     }
 }
 
-/** Lấy tên client cố định — lần đầu random, các lần sau đọc lại */
-private fun loadOrCreateClientName(context: Context): String {
-    val prefs = context.getSharedPreferences("slf_prefs", Context.MODE_PRIVATE)
+private fun loadOrCreateClientName(context: android.content.Context): String {
+    val prefs = context.getSharedPreferences("slf_prefs", android.content.Context.MODE_PRIVATE)
     val saved = prefs.getString("client_name", null)
     if (saved != null && saved.isNotEmpty()) return saved
     val newName = "Client-${(1000..9999).random()}"
