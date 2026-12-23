@@ -15,6 +15,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -79,13 +82,18 @@ fun ChatTab(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         if (!connected) {
             Surface(color = MaterialTheme.colorScheme.errorContainer) {
                 Text(
                     "Chưa kết nối...",
                     modifier = Modifier.fillMaxWidth().padding(8.dp),
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onErrorContainer
                 )
             }
         }
@@ -114,16 +122,27 @@ fun ChatTab(
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
 
-        Surface(tonalElevation = 3.dp) {
+        Surface(
+            tonalElevation = 4.dp,
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 6.dp
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = { pickFileLauncher.launch(arrayOf("*/*")) },
-                    enabled = connected && !uploading
+                    enabled = connected && !uploading,
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Text("📎", fontSize = 22.sp)
+                    Icon(
+                        Icons.Filled.AttachFile,
+                        contentDescription = "Gửi file",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                 }
                 OutlinedTextField(
                     value = input,
@@ -131,7 +150,11 @@ fun ChatTab(
                     modifier = Modifier.weight(1f),
                     placeholder = { Text("Nhập tin nhắn...") },
                     maxLines = 4,
-                    shape = RoundedCornerShape(24.dp)
+                    shape = RoundedCornerShape(24.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                    )
                 )
                 Spacer(Modifier.width(8.dp))
                 FilledIconButton(
@@ -141,9 +164,17 @@ fun ChatTab(
                             input = ""
                         }
                     },
-                    enabled = connected && input.isNotBlank()
+                    enabled = connected && input.isNotBlank(),
+                    modifier = Modifier.size(48.dp),
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primary
+                    )
                 ) {
-                    Text("➤", fontSize = 20.sp)
+                    Icon(
+                        Icons.Filled.Send,
+                        contentDescription = "Gửi",
+                        tint = Color.White
+                    )
                 }
             }
         }
@@ -159,12 +190,12 @@ fun MessageBubble(
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    val bg = if (isMine) Color(0xFF0084FF) else Color(0xFFE4E6EB)
-    val textColor = if (isMine) Color.White else Color.Black
+    val bg = if (isMine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+    val textColor = if (isMine) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
     val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(msg.timestamp))
 
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start
     ) {
         Column(
@@ -193,7 +224,7 @@ fun MessageBubble(
                                 onClickFile(fullUrl, msg.fileName)
                             } else Modifier
                         )
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
                 ) {
                     if (msg.isFile) {
                         Column {
@@ -201,11 +232,11 @@ fun MessageBubble(
                                 "📎 ${msg.fileName}",
                                 color = textColor,
                                 fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.SemiBold
                             )
                             Text(
                                 "${msg.fileSize / 1024} KB",
-                                color = textColor,
+                                color = textColor.copy(alpha = 0.8f),
                                 fontSize = 11.sp
                             )
                             Spacer(Modifier.height(4.dp))
