@@ -2,7 +2,6 @@ package com.example.sendlocalfile
 
 import android.content.Context
 import org.json.JSONArray
-import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
@@ -44,21 +43,65 @@ object SavedServers {
     }
 
     /**
-     * Kiểm tra server có online không bằng cách GET /api/info với timeout ngắn.
-     * Chạy trên background thread (gọi từ coroutine).
+     * Kiểm tra server online bằng nhiều cách:
+     * 1. GET /api/info (Python server)
+     * 2. GET / (kiểm tra HTTP response 200)
+     * Timeout 3s mỗi lần.
      */
     suspend fun checkOnline(url: String): Boolean {
+        val base = url.trim().trimEnd('/')
+        println("[checkOnline] Testing $base")
+
+        // Thử /api/info trước
+        if (probe("$base/api/info")) {
+            println("[checkOnline] $base -> ONLINE (/api/info)")
+            return true
+        }
+
+        // Fallback: thử /
+        if (probe("$base/")) {
+            println("[checkOnline] $base -> ONLINE (/)")
+            return true
+        }
+
+        println("[checkOnline] $base -> OFFLINE")
+        return false
+    }
+
+    private fun probe(urlStr: String): Boolean {
         return try {
-            val base = url.trimEnd('/')
-            val conn = URL("$base/api/info").openConnection() as HttpURLConnection
+            val conn = URL(urlStr).openConnection() as HttpURLConnection
             conn.requestMethod = "GET"
-            conn.connectTimeout = 1500
-            conn.readTimeout = 1500
+            conn.connectTimeout = 3000
+            conn.readTimeout = 3000
+            conn.instanceFollowRedirects = true
             conn.connect()
+
             val code = conn.responseCode
+            // Đọc response để đảm bảo server thực sự trả lời
+            try {
+                if (code in 200..299) {
+                    BufferedReader(InputStreamReader(conn.inputStream)).use { r ->
+                        // đọc vài byte
+                        r.read()
+                    }
+                } else {
+                    // đọc error stream cho sạch
+                    try {
+                        conn.errorStream?.let { s ->
+                            BufferedReader(InputStreamReader(s)).use { r ->
+                                r.read()
+                            }
+                        }
+                    } catch (_: Exception) {}
+                }
+            } catch (_: Exception) {}
+
             conn.disconnect()
+            println("    probe $urlStr -> HTTP $code")
             code in 200..299
         } catch (e: Exception) {
+            println("    probe $urlStr -> FAIL: ${e.javaClass.simpleName}: ${e.message}")
             false
         }
     }
