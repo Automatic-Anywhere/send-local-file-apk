@@ -1,9 +1,11 @@
 package com.example.sendlocalfile
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
@@ -17,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,12 +51,11 @@ fun JoinServerScreen(
         scanLauncher.launch(options)
     }
 
-    // Kiểm tra online tất cả server cùng lúc
     fun checkAllServers() {
         checking = true
         scope.launch {
             savedServers.forEach { s ->
-                onlineStatus[s] = null  // đang kiểm tra
+                onlineStatus[s] = null
             }
             savedServers.forEach { s ->
                 val online = SavedServers.checkOnline(s)
@@ -65,7 +65,6 @@ fun JoinServerScreen(
         }
     }
 
-    // Tự động check khi mở màn hình hoặc khi danh sách thay đổi
     LaunchedEffect(savedServers) {
         checkAllServers()
     }
@@ -176,7 +175,7 @@ fun JoinServerScreen(
             } else {
                 LazyColumn {
                     items(savedServers) { s ->
-                        val status = onlineStatus[s]  // null=checking, true=online, false=offline
+                        val status = onlineStatus[s]
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -188,17 +187,16 @@ fun JoinServerScreen(
                                     .fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                // Đèn xanh/đỏ
                                 Box(
                                     modifier = Modifier
                                         .size(14.dp)
                                         .background(
                                             color = when (status) {
-                                                true -> Color(0xFF4CAF50)   // xanh lá
-                                                false -> Color(0xFFF44336)  // đỏ
-                                                null -> Color(0xFFBDBDBD)   // xám (đang kiểm tra)
+                                                true -> Color(0xFF4CAF50)
+                                                false -> Color(0xFFF44336)
+                                                null -> Color(0xFFBDBDBD)
                                             },
-                                            shape = androidx.compose.foundation.shape.CircleShape
+                                            shape = CircleShape
                                         )
                                 )
 
