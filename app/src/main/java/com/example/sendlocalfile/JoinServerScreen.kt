@@ -6,16 +6,19 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -39,14 +42,14 @@ fun JoinServerScreen(
     var error by remember { mutableStateOf<String?>(null) }
     val onlineStatus = remember { mutableStateMapOf<String, Boolean?>() }
 
-    // Dialog hỏi tên (dùng cho cả thêm mới + QR)
     var showAskNameDialog by remember { mutableStateOf(false) }
     var askNameUrl by remember { mutableStateOf("") }
     var askNameText by remember { mutableStateOf("") }
 
-    // Dialog đổi tên server đã có
     var showRenameDialog by remember { mutableStateOf<ServerEntry?>(null) }
     var renameText by remember { mutableStateOf("") }
+
+    var showDeleteDialog by remember { mutableStateOf<ServerEntry?>(null) }
 
     val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
         result.contents?.let { scanned ->
@@ -131,9 +134,15 @@ fun JoinServerScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Tham gia Server") },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    titleContentColor = Color.White,
+                    navigationIconContentColor = Color.White
+                ),
+                title = { Text("Tham gia Server", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
@@ -148,76 +157,95 @@ fun JoinServerScreen(
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
-            OutlinedTextField(
-                value = url,
-                onValueChange = { url = it; error = null },
-                label = { Text("URL server") },
-                placeholder = { Text("http://192.168.1.5:8080") },
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
+                shape = RoundedCornerShape(16.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    OutlinedTextField(
+                        value = url,
+                        onValueChange = { url = it; error = null },
+                        label = { Text("URL server") },
+                        placeholder = { Text("http://192.168.1.5:8080") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp)
+                    )
 
-            if (error != null) {
-                Spacer(Modifier.height(8.dp))
-                Text(error!!, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
-            }
+                    if (error != null) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(error!!, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                    }
 
-            Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(12.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = { launchScanner() },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("📷  Quét QR")
-                }
-                Button(
-                    onClick = { promptAndJoin(url) },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("✅  Tham gia")
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(
+                            onClick = { launchScanner() },
+                            modifier = Modifier.weight(1f).height(52.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("📷  Quét QR", fontSize = 15.sp)
+                        }
+                        Button(
+                            onClick = { promptAndJoin(url) },
+                            modifier = Modifier.weight(1f).height(52.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("✅  Tham gia", fontSize = 15.sp)
+                        }
+                    }
                 }
             }
 
             Spacer(Modifier.height(24.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "Server đã tham gia:",
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-                Text("🔄 Tự động", fontSize = 12.sp)
-            }
-            Spacer(Modifier.height(8.dp))
+            Text(
+                "Server đã tham gia:",
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(Modifier.height(12.dp))
 
             if (savedServers.isEmpty()) {
-                Text(
-                    "Chưa có server nào. Nhập URL hoặc quét QR để tham gia.",
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Text(
+                        "Chưa có server nào. Nhập URL hoặc quét QR để tham gia.",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
             } else {
-                LazyColumn {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(savedServers) { entry ->
                         val status = onlineStatus[entry.url]
                         Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp)
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surface
+                            )
                         ) {
                             Row(
                                 modifier = Modifier
-                                    .padding(10.dp)
+                                    .padding(horizontal = 14.dp, vertical = 12.dp)
                                     .fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(14.dp)
+                                        .size(16.dp)
                                         .background(
                                             color = when (status) {
                                                 true -> Color(0xFF4CAF50)
@@ -228,13 +256,13 @@ fun JoinServerScreen(
                                         )
                                 )
 
-                                Spacer(Modifier.width(10.dp))
+                                Spacer(Modifier.width(12.dp))
 
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         entry.name,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Medium,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = if (status == false)
                                             MaterialTheme.colorScheme.onSurfaceVariant
                                         else MaterialTheme.colorScheme.onSurface,
@@ -242,7 +270,7 @@ fun JoinServerScreen(
                                     )
                                     Text(
                                         entry.url,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1
                                     )
@@ -252,7 +280,8 @@ fun JoinServerScreen(
                                             false -> "Offline"
                                             null -> "Đang kiểm tra..."
                                         },
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Medium,
                                         color = when (status) {
                                             true -> Color(0xFF4CAF50)
                                             false -> Color(0xFFF44336)
@@ -261,45 +290,42 @@ fun JoinServerScreen(
                                     )
                                 }
 
-                                IconButton(
-                                    onClick = {
-                                        SavedServers.remove(context, entry.url)
-                                        savedServers = SavedServers.load(context)
-                                        onlineStatus.remove(entry.url)
-                                    }
-                                ) {
-                                    Icon(
-                                        Icons.Filled.Delete,
-                                        contentDescription = "Xóa",
-                                        tint = Color(0xFFF44336)
-                                    )
-                                }
-
-                                IconButton(
+                                // Bút (đổi tên)
+                                BigActionIcon(
+                                    icon = Icons.Filled.Edit,
+                                    contentDescription = "Đổi tên",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    bgColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                                     onClick = {
                                         renameText = entry.name
                                         showRenameDialog = entry
                                     }
-                                ) {
-                                    Icon(
-                                        Icons.Filled.Edit,
-                                        contentDescription = "Đổi tên",
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
+                                )
 
-                                IconButton(
-                                    onClick = { clickSaved(entry) },
-                                    enabled = status != false
-                                ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.ArrowForward,
-                                        contentDescription = "Vào",
-                                        tint = if (status == false)
-                                            Color.LightGray
-                                        else Color(0xFF4CAF50)
-                                    )
-                                }
+                                Spacer(Modifier.width(6.dp))
+
+                                // Thùng rác (xóa)
+                                BigActionIcon(
+                                    icon = Icons.Filled.Delete,
+                                    contentDescription = "Xóa",
+                                    tint = Color(0xFFF44336),
+                                    bgColor = Color(0xFFF44336).copy(alpha = 0.12f),
+                                    onClick = { showDeleteDialog = entry }
+                                )
+
+                                Spacer(Modifier.width(6.dp))
+
+                                // Mũi tên vào
+                                BigActionIcon(
+                                    icon = Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = "Vào",
+                                    tint = if (status == false) Color.Gray else Color(0xFF4CAF50),
+                                    bgColor = if (status == false)
+                                        Color.Gray.copy(alpha = 0.15f)
+                                    else Color(0xFF4CAF50).copy(alpha = 0.15f),
+                                    enabled = status != false,
+                                    onClick = { clickSaved(entry) }
+                                )
                             }
                         }
                     }
@@ -311,7 +337,7 @@ fun JoinServerScreen(
     if (showAskNameDialog) {
         AlertDialog(
             onDismissRequest = { showAskNameDialog = false },
-            title = { Text("Đặt tên cho server") },
+            title = { Text("Đặt tên cho server", fontWeight = FontWeight.Bold) },
             text = {
                 Column {
                     Text(
@@ -326,12 +352,16 @@ fun JoinServerScreen(
                         label = { Text("Tên server") },
                         placeholder = { Text("VD: PC của An") },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
                     )
                 }
             },
             confirmButton = {
-                Button(onClick = { confirmAddAndJoin() }) {
+                Button(
+                    onClick = { confirmAddAndJoin() },
+                    shape = RoundedCornerShape(12.dp)
+                ) {
                     Text("Vào server")
                 }
             },
@@ -347,7 +377,7 @@ fun JoinServerScreen(
     if (renaming != null) {
         AlertDialog(
             onDismissRequest = { showRenameDialog = null },
-            title = { Text("Đổi tên server") },
+            title = { Text("Đổi tên server", fontWeight = FontWeight.Bold) },
             text = {
                 Column {
                     Text(
@@ -361,16 +391,20 @@ fun JoinServerScreen(
                         onValueChange = { renameText = it },
                         label = { Text("Tên mới") },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
                     )
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    SavedServers.rename(context, renaming.url, renameText)
-                    savedServers = SavedServers.load(context)
-                    showRenameDialog = null
-                }) {
+                Button(
+                    onClick = {
+                        SavedServers.rename(context, renaming.url, renameText)
+                        savedServers = SavedServers.load(context)
+                        showRenameDialog = null
+                    },
+                    shape = RoundedCornerShape(12.dp)
+                ) {
                     Text("Lưu")
                 }
             },
@@ -380,5 +414,68 @@ fun JoinServerScreen(
                 }
             }
         )
+    }
+
+    val deleting = showDeleteDialog
+    if (deleting != null) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = null },
+            title = { Text("Xóa server?", fontWeight = FontWeight.Bold) },
+            text = {
+                Text("Bạn có chắc muốn xóa \"${deleting.name}\" khỏi danh sách?")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        SavedServers.remove(context, deleting.url)
+                        savedServers = SavedServers.load(context)
+                        onlineStatus.remove(deleting.url)
+                        showDeleteDialog = null
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFF44336)
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Xóa")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = null }) {
+                    Text("Hủy")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun BigActionIcon(
+    icon: ImageVector,
+    contentDescription: String,
+    tint: Color,
+    bgColor: Color,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = CircleShape,
+        color = bgColor,
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+    ) {
+        IconButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = if (enabled) tint else Color.Gray,
+                modifier = Modifier.size(24.dp)
+            )
+        }
     }
 }
