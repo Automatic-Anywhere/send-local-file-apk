@@ -1,6 +1,8 @@
 package com.example.sendlocalfile
 
 import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import java.io.BufferedReader
 import java.io.InputStreamReader
@@ -43,29 +45,26 @@ object SavedServers {
     }
 
     /**
-     * Kiểm tra server online bằng nhiều cách:
-     * 1. GET /api/info (Python server)
-     * 2. GET / (kiểm tra HTTP response 200)
-     * Timeout 3s mỗi lần.
+     * Kiểm tra server online.
+     * Chạy trên Dispatchers.IO để tránh NetworkOnMainThreadException.
      */
     suspend fun checkOnline(url: String): Boolean {
-        val base = url.trim().trimEnd('/')
-        println("[checkOnline] Testing $base")
+        return withContext(Dispatchers.IO) {
+            val base = url.trim().trimEnd('/')
+            println("[checkOnline] Testing $base")
 
-        // Thử /api/info trước
-        if (probe("$base/api/info")) {
-            println("[checkOnline] $base -> ONLINE (/api/info)")
-            return true
+            if (probe("$base/api/info")) {
+                println("[checkOnline] $base -> ONLINE (/api/info)")
+                return@withContext true
+            }
+            if (probe("$base/")) {
+                println("[checkOnline] $base -> ONLINE (/)")
+                return@withContext true
+            }
+
+            println("[checkOnline] $base -> OFFLINE")
+            false
         }
-
-        // Fallback: thử /
-        if (probe("$base/")) {
-            println("[checkOnline] $base -> ONLINE (/)")
-            return true
-        }
-
-        println("[checkOnline] $base -> OFFLINE")
-        return false
     }
 
     private fun probe(urlStr: String): Boolean {
@@ -78,15 +77,12 @@ object SavedServers {
             conn.connect()
 
             val code = conn.responseCode
-            // Đọc response để đảm bảo server thực sự trả lời
             try {
                 if (code in 200..299) {
                     BufferedReader(InputStreamReader(conn.inputStream)).use { r ->
-                        // đọc vài byte
                         r.read()
                     }
                 } else {
-                    // đọc error stream cho sạch
                     try {
                         conn.errorStream?.let { s ->
                             BufferedReader(InputStreamReader(s)).use { r ->
