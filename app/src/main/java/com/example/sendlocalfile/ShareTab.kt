@@ -1,9 +1,9 @@
 package com.example.sendlocalfile
 
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,7 +40,6 @@ fun ShareTab(
     ) {
         Spacer(Modifier.height(4.dp))
 
-        // Card link local
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
@@ -83,7 +82,6 @@ fun ShareTab(
 
         Spacer(Modifier.height(16.dp))
 
-        // Card QR
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
@@ -119,7 +117,6 @@ fun ShareTab(
 
         Spacer(Modifier.height(16.dp))
 
-        // Card download APK
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
