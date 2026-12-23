@@ -74,10 +74,11 @@ fun ServerScreen(
     val displayName = if (isHost) "🖥️ $serverName" else "📱 $serverName"
 
     Scaffold(
+        containerColor = Color(0xFFF8FAFC),
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
+                    containerColor = Color(0xFF6366F1),
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White
                 ),
@@ -92,7 +93,8 @@ fun ServerScreen(
                         Text(
                             if (isHost) activeUrl else statusText,
                             fontSize = 11.sp,
-                            maxLines = 1
+                            maxLines = 1,
+                            color = Color.White.copy(alpha = 0.9f)
                         )
                     }
                 },
@@ -107,7 +109,7 @@ fun ServerScreen(
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
             TabRow(
                 selectedTabIndex = selectedTab,
-                containerColor = MaterialTheme.colorScheme.primary,
+                containerColor = Color(0xFF6366F1),
                 contentColor = Color.White
             ) {
                 Tab(
