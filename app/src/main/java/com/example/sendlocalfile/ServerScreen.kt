@@ -1,6 +1,5 @@
 package com.example.sendlocalfile
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -42,7 +41,6 @@ fun ServerScreen(
     var nameEditText by remember { mutableStateOf("") }
     var hasConnectedOnce by remember { mutableStateOf(false) }
 
-    // Cập nhật hoặc thêm message vào list (tránh duplicate)
     fun upsertMessage(msg: ChatMessage) {
         val idx = messages.indexOfFirst { it.id == msg.id && it.id.isNotEmpty() }
         if (idx >= 0) {
@@ -104,11 +102,11 @@ fun ServerScreen(
     val displayName = if (isHost) "🖥️ $serverName" else "📱 $serverName"
 
     Scaffold(
-        containerColor = Color(0xFF1A0B2E),
+        containerColor = Color(0xFFFFF7ED),
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF2D1B4E),
+                    containerColor = Color(0xFFEC4899),
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White
                 ),
@@ -124,7 +122,7 @@ fun ServerScreen(
                             if (isHost) activeUrl else statusText,
                             fontSize = 11.sp,
                             maxLines = 1,
-                            color = if (connected) Color(0xFF10B981) else Color(0xFFEF4444)
+                            color = if (connected) Color(0xFFD1FAE5) else Color(0xFFFECACA)
                         )
                     }
                 },
@@ -138,7 +136,7 @@ fun ServerScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 myName,
-                                color = Color(0xFFEC4899),
+                                color = Color.White,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1
@@ -147,7 +145,7 @@ fun ServerScreen(
                             Icon(
                                 Icons.Filled.Edit,
                                 contentDescription = "Đổi tên",
-                                tint = Color(0xFFEC4899),
+                                tint = Color.White,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -164,7 +162,7 @@ fun ServerScreen(
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
             TabRow(
                 selectedTabIndex = selectedTab,
-                containerColor = Color(0xFF2D1B4E),
+                containerColor = Color(0xFFEC4899),
                 contentColor = Color.White
             ) {
                 Tab(
@@ -174,7 +172,7 @@ fun ServerScreen(
                         Text(
                             "💬 Chat",
                             fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Normal,
-                            color = if (selectedTab == 0) Color(0xFFEC4899) else Color.White.copy(alpha = 0.7f)
+                            color = if (selectedTab == 0) Color.White else Color.White.copy(alpha = 0.75f)
                         )
                     }
                 )
@@ -185,7 +183,7 @@ fun ServerScreen(
                         Text(
                             "📤 Chia sẻ",
                             fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Normal,
-                            color = if (selectedTab == 1) Color(0xFFEC4899) else Color.White.copy(alpha = 0.7f)
+                            color = if (selectedTab == 1) Color.White else Color.White.copy(alpha = 0.75f)
                         )
                     }
                 )
@@ -206,13 +204,11 @@ fun ServerScreen(
                             isMine = true
                         )
                         if (isHost) {
-                            // Host: add local + broadcast
                             messages.add(msg)
                             scope.launch {
                                 chatServer?.broadcastSuspend(msg)
                             }
                         } else {
-                            // Client: đợi echo từ server
                             chatClient?.send(msg)
                         }
                     },
@@ -268,25 +264,25 @@ fun ServerScreen(
 
     if (showNameDialog) {
         AlertDialog(
-            containerColor = Color(0xFF2D1B4E),
+            containerColor = Color.White,
             onDismissRequest = { showNameDialog = false },
             title = {
-                Text("Đổi tên người dùng", fontWeight = FontWeight.Bold, color = Color.White)
+                Text("Đổi tên người dùng", fontWeight = FontWeight.Bold, color = Color(0xFF1F2937))
             },
             text = {
                 OutlinedTextField(
                     value = nameEditText,
                     onValueChange = { nameEditText = it },
-                    label = { Text("Tên hiển thị", color = Color.White.copy(alpha = 0.7f)) },
-                    placeholder = { Text("VD: An, Bình...", color = Color.White.copy(alpha = 0.5f)) },
+                    label = { Text("Tên hiển thị", color = Color(0xFF6B7280)) },
+                    placeholder = { Text("VD: An, Bình...", color = Color(0xFF9CA3AF)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Color(0xFFEC4899),
-                        unfocusedBorderColor = Color(0xFF6B21A8),
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
+                        unfocusedBorderColor = Color(0xFFFBCFE8),
+                        focusedTextColor = Color(0xFF1F2937),
+                        unfocusedTextColor = Color(0xFF1F2937),
                         cursorColor = Color(0xFFEC4899)
                     )
                 )
@@ -330,7 +326,7 @@ fun ServerScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showNameDialog = false }) {
-                    Text("Hủy", color = Color.White.copy(alpha = 0.7f))
+                    Text("Hủy", color = Color(0xFF6B7280))
                 }
             }
         )
