@@ -33,6 +33,7 @@ import kotlinx.coroutines.channels.ClosedReceiveChannelException
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.UUID
 
 class ChatServer(
     private val appContext: Context,
@@ -124,19 +125,52 @@ class ChatServer(
     private suspend fun handleWebSocket(session: DefaultWebSocketSession) {
         clients.add(session)
         try {
-            // Gửi history cho client mới
             history.takeLast(100).forEach { msg ->
                 session.send(Frame.Text(messageToJson(msg)))
             }
             for (frame in session.incoming) {
                 if (frame is Frame.Text) {
-                    val msg = ChatMessage.fromJson(frame.readText()) ?: continue
-                    history.add(msg)
-                    if (history.size > 200) history.removeAt(0)
-                    // Callback cho host UI (host là server, không nhận qua WS)
-                    onMessage(msg)
-                    // Broadcast cho TẤT CẢ client (kể cả sender → sender nhận echo → không cần add local)
-                    broadcastSuspend(msg)
+                    val data = JSONObject(frame.readText())
+                    val action = data.optString("action", "send")
+
+                    when (action) {
+                        "edit" -> {
+                            val id = data.optString("id", "")
+                            val newText = data.optString("text", "")
+                            val idx = history.indexOfFirst { it.id == id }
+                            if (idx >= 0) {
+                                val updated = history[idx].copy(text = newText, edited = true)
+                                history[idx] = updated
+                                onMessage(updated)
+                                broadcastSuspend(updated)
+                            }
+                        }
+                        "delete" -> {
+                            val id = data.optString("id", "")
+                            val idx = history.indexOfFirst { it.id == id }
+                            if (idx >= 0) {
+                                val updated = history[idx].copy(deleted = true, text = "", fileUrl = "", fileName = "", fileSize = 0)
+                                history[idx] = updated
+                                onMessage(updated)
+                                broadcastSuspend(updated)
+                            }
+                        }
+                        else -> {
+                            val msg = ChatMessage(
+                                id = data.optString("id", UUID.randomUUID().toString()),
+                                sender = data.optString("sender", "unknown"),
+                                text = data.optString("text", ""),
+                                timestamp = data.optLong("timestamp", System.currentTimeMillis()),
+                                fileUrl = data.optString("fileUrl", ""),
+                                fileName = data.optString("fileName", ""),
+                                fileSize = data.optLong("fileSize", 0L)
+                            )
+                            history.add(msg)
+                            if (history.size > 200) history.removeAt(0)
+                            onMessage(msg)
+                            broadcastSuspend(msg)
+                        }
+                    }
                 }
             }
         } catch (e: ClosedReceiveChannelException) {
@@ -149,17 +183,18 @@ class ChatServer(
 
     private fun messageToJson(msg: ChatMessage): String {
         return JSONObject().apply {
-            put("type", "message")
+            put("id", msg.id)
             put("sender", msg.sender)
             put("text", msg.text)
             put("timestamp", msg.timestamp)
             put("fileUrl", msg.fileUrl)
             put("fileName", msg.fileName)
             put("fileSize", msg.fileSize)
+            put("deleted", msg.deleted)
+            put("edited", msg.edited)
         }.toString()
     }
 
-    /** Broadcast cho TẤT CẢ client (kể cả sender) */
     suspend fun broadcastSuspend(msg: ChatMessage) {
         val payload = messageToJson(msg)
         val dead = mutableListOf<DefaultWebSocketSession>()
