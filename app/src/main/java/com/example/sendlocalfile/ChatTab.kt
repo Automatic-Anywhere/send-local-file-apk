@@ -1,7 +1,6 @@
 package com.example.sendlocalfile
 
 import android.app.DownloadManager
-import androidx.compose.ui.draw.clip
 import android.content.Context
 import android.net.Uri
 import android.os.Environment
@@ -19,13 +18,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachFile
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -108,10 +107,10 @@ fun ChatTab(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFFFF7ED))
+            .background(Color(0xFFE8EAF6))
     ) {
         if (!connected) {
-            Surface(color = Color(0xFFEF4444)) {
+            Surface(color = Color(0xFFE57373)) {
                 Text(
                     "Mất kết nối server...",
                     modifier = Modifier.fillMaxWidth().padding(8.dp),
@@ -143,10 +142,10 @@ fun ChatTab(
             }
         }
 
-        // Progress bar khi upload
+        // Progress bar upload
         if (uploading) {
             Surface(
-                color = Color(0xFFFFF7ED),
+                color = Color(0xFFE8EAF6),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -162,7 +161,7 @@ fun ChatTab(
                             "📤 Đang gửi: $uploadName",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF1F2937),
+                            color = Color(0xFF263238),
                             modifier = Modifier.weight(1f),
                             maxLines = 1
                         )
@@ -170,7 +169,7 @@ fun ChatTab(
                             "${(uploadProgress * 100).toInt()}%",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFFEC4899)
+                            color = Color(0xFF5C6BC0)
                         )
                     }
                     Spacer(Modifier.height(6.dp))
@@ -180,8 +179,8 @@ fun ChatTab(
                             .fillMaxWidth()
                             .height(8.dp)
                             .clip(RoundedCornerShape(4.dp)),
-                        color = Color(0xFFEC4899),
-                        trackColor = Color(0xFFFBCFE8)
+                        color = Color(0xFF5C6BC0),
+                        trackColor = Color(0xFFC5CAE9)
                     )
                 }
             }
@@ -190,7 +189,7 @@ fun ChatTab(
         // Banner edit
         editingMessage?.let { editMsg ->
             Surface(
-                color = Color(0xFFFCE7F3),
+                color = Color(0xFFE1BEE7),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -201,13 +200,13 @@ fun ChatTab(
                         Text(
                             "✏️ Đang chỉnh sửa",
                             fontSize = 11.sp,
-                            color = Color(0xFFBE185D),
+                            color = Color(0xFF6A1B9A),
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             editMsg.text.take(60),
                             fontSize = 12.sp,
-                            color = Color(0xFF6B7280),
+                            color = Color(0xFF546E7A),
                             maxLines = 1
                         )
                     }
@@ -215,7 +214,7 @@ fun ChatTab(
                         editingMessage = null
                         input = ""
                     }) {
-                        Text("✕", color = Color(0xFFBE185D), fontSize = 20.sp)
+                        Text("✕", color = Color(0xFF6A1B9A), fontSize = 20.sp)
                     }
                 }
             }
@@ -223,9 +222,9 @@ fun ChatTab(
 
         // Input bar
         Surface(
-            tonalElevation = 6.dp,
+            tonalElevation = 4.dp,
             color = Color.White,
-            shadowElevation = 10.dp
+            shadowElevation = 8.dp
         ) {
             Row(
                 modifier = Modifier
@@ -241,7 +240,7 @@ fun ChatTab(
                     Icon(
                         Icons.Filled.AttachFile,
                         contentDescription = "Gửi file",
-                        tint = Color(0xFFA855F7)
+                        tint = Color(0xFF7E57C2)
                     )
                 }
                 OutlinedTextField(
@@ -251,19 +250,19 @@ fun ChatTab(
                     placeholder = {
                         Text(
                             if (editingMessage != null) "Sửa tin nhắn..." else "Nhập tin nhắn...",
-                            color = Color(0xFF9CA3AF)
+                            color = Color(0xFF90A4AE)
                         )
                     },
                     maxLines = 4,
                     shape = RoundedCornerShape(24.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Color(0xFFEC4899),
-                        unfocusedBorderColor = Color(0xFFFBCFE8),
-                        focusedContainerColor = Color(0xFFFFF7ED),
-                        unfocusedContainerColor = Color(0xFFFFF7ED),
-                        focusedTextColor = Color(0xFF1F2937),
-                        unfocusedTextColor = Color(0xFF1F2937),
-                        cursorColor = Color(0xFFEC4899)
+                        focusedBorderColor = Color(0xFF5C6BC0),
+                        unfocusedBorderColor = Color(0xFFC5CAE9),
+                        focusedContainerColor = Color(0xFFF5F7FF),
+                        unfocusedContainerColor = Color(0xFFF5F7FF),
+                        focusedTextColor = Color(0xFF263238),
+                        unfocusedTextColor = Color(0xFF263238),
+                        cursorColor = Color(0xFF5C6BC0)
                     )
                 )
                 Spacer(Modifier.width(8.dp))
@@ -283,7 +282,7 @@ fun ChatTab(
                     enabled = connected && input.isNotBlank(),
                     modifier = Modifier.size(48.dp),
                     colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = Color(0xFFEC4899)
+                        containerColor = Color(0xFF5C6BC0)
                     )
                 ) {
                     Icon(
@@ -308,8 +307,8 @@ fun MessageBubble(
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    val bg = if (isMine) Color(0xFFEC4899) else Color.White
-    val textColor = if (isMine) Color.White else Color(0xFF1F2937)
+    val bg = if (isMine) Color(0xFF7986CB) else Color.White
+    val textColor = if (isMine) Color.White else Color(0xFF263238)
     val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(msg.timestamp))
 
     Row(
@@ -325,16 +324,15 @@ fun MessageBubble(
                     msg.sender,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFFA855F7),
+                    color = Color(0xFF7E57C2),
                     modifier = Modifier.padding(start = 12.dp, bottom = 3.dp)
                 )
             }
 
-            // Bubble
             Box(
                 modifier = Modifier
                     .background(
-                        color = if (msg.deleted) Color(0xFFF3F4F6) else bg,
+                        color = if (msg.deleted) Color(0xFFECEFF1) else bg,
                         shape = RoundedCornerShape(18.dp)
                     )
                     .then(
@@ -349,7 +347,7 @@ fun MessageBubble(
                 if (msg.deleted) {
                     Text(
                         "🗑️ Tin nhắn đã xóa",
-                        color = Color(0xFF9CA3AF),
+                        color = Color(0xFF90A4AE),
                         fontSize = 14.sp,
                         fontStyle = FontStyle.Italic
                     )
@@ -389,18 +387,16 @@ fun MessageBubble(
                 }
             }
 
-            // 3 nút hiện ngoài — chỉ hiện cho tin chưa xóa
             if (!msg.deleted) {
                 Spacer(Modifier.height(4.dp))
                 Row(
                     horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Nút COPY — luôn có
                     MiniActionButton(
                         emoji = "📋",
                         contentDescription = "Copy",
-                        bgColor = Color(0xFFF3F4F6),
+                        bgColor = Color(0xFFECEFF1),
                         onClick = {
                             val copyText = if (msg.isFile) {
                                 val fullUrl = if (msg.fileUrl.startsWith("http")) msg.fileUrl
@@ -412,24 +408,22 @@ fun MessageBubble(
                         }
                     )
 
-                    // Nút EDIT — chỉ tin của mình + không phải file
                     if (isMine && !msg.isFile) {
                         Spacer(Modifier.width(4.dp))
                         MiniActionButton(
                             emoji = "✏️",
                             contentDescription = "Chỉnh sửa",
-                            bgColor = Color(0xFFE0E7FF),
+                            bgColor = Color(0xFFD1C4E9),
                             onClick = onEdit
                         )
                     }
 
-                    // Nút DELETE — chỉ tin của mình
                     if (isMine) {
                         Spacer(Modifier.width(4.dp))
                         MiniActionButton(
                             emoji = "🗑️",
                             contentDescription = "Xóa",
-                            bgColor = Color(0xFFFEE2E2),
+                            bgColor = Color(0xFFFFCDD2),
                             onClick = onDelete
                         )
                     }
@@ -438,7 +432,7 @@ fun MessageBubble(
                     Text(
                         time,
                         fontSize = 10.sp,
-                        color = Color(0xFF9CA3AF)
+                        color = Color(0xFF90A4AE)
                     )
                 }
             } else {
@@ -446,7 +440,7 @@ fun MessageBubble(
                 Text(
                     time,
                     fontSize = 10.sp,
-                    color = Color(0xFF9CA3AF),
+                    color = Color(0xFF90A4AE),
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
             }
@@ -495,95 +489,4 @@ private fun downloadFile(context: Context, url: String, fileName: String) {
         Toast.makeText(context, "Đang tải: $fileName", Toast.LENGTH_SHORT).show()
     } catch (e: Exception) {
         e.printStackTrace()
-        Toast.makeText(context, "Lỗi tải: ${e.message}", Toast.LENGTH_LONG).show()
-    }
-}
-
-data class UploadResult(val url: String, val name: String, val size: Long)
-
-/**
- * Upload file với callback progress 0..1
- */
-suspend fun uploadFileWithProgress(
-    context: Context,
-    uri: Uri,
-    serverBaseUrl: String,
-    onProgress: (Float) -> Unit
-): UploadResult? {
-    return withContext(Dispatchers.IO) {
-        try {
-            val name = queryName(context, uri) ?: "file_${System.currentTimeMillis()}"
-            val tmpFile = File(context.cacheDir, "up_${System.currentTimeMillis()}_${name.replace("/", "_")}")
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                tmpFile.outputStream().use { output -> input.copyTo(output) }
-            }
-
-            val fileSize = tmpFile.length()
-
-            // Wrap request body để theo dõi progress
-            val fileBody = ProgressRequestBody(
-                file = tmpFile,
-                contentType = "application/octet-stream".toMediaType(),
-                onProgress = onProgress
-            )
-
-            val client = OkHttpClient()
-            val body = MultipartBody.Builder()
-                .setType(MultipartBody.FORM)
-                .addFormDataPart("name", name)
-                .addFormDataPart("file", name, fileBody)
-                .build()
-            val request = Request.Builder()
-                .url("$serverBaseUrl/upload")
-                .post(body)
-                .build()
-            client.newCall(request).execute().use { resp ->
-                if (!resp.isSuccessful) return@withContext null
-                val url = resp.body?.string()?.trim() ?: return@withContext null
-                onProgress(1f)
-                UploadResult(url, name, fileSize)
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-            null
-        }
-    }
-}
-
-/** RequestBody theo dõi progress upload */
-class ProgressRequestBody(
-    private val file: File,
-    private val contentType: okhttp3.MediaType,
-    private val onProgress: (Float) -> Unit
-) : RequestBody() {
-    override fun contentType(): okhttp3.MediaType = contentType
-
-    override fun contentLength(): Long = file.length()
-
-    override fun writeTo(sink: okio.BufferedSink) {
-        val fileSize = file.length()
-        var uploaded = 0L
-        val buffer = ByteArray(8192)
-        file.inputStream().use { input ->
-            while (true) {
-                val read = input.read(buffer)
-                if (read == -1) break
-                sink.write(buffer, 0, read)
-                uploaded += read
-                if (fileSize > 0) {
-                    onProgress(uploaded.toFloat() / fileSize.toFloat())
-                }
-            }
-        }
-        onProgress(1f)
-    }
-}
-
-private fun queryName(context: Context, uri: Uri): String? {
-    var name: String? = null
-    context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-        val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-        if (idx >= 0 && cursor.moveToFirst()) name = cursor.getString(idx)
-    }
-    return name
-}
+        Toast.makeText(context, "Lỗi tải: ${e.message}", Toast.L
