@@ -490,3 +490,90 @@ private fun downloadFile(context: Context, url: String, fileName: String) {
     } catch (e: Exception) {
         e.printStackTrace()
         Toast.makeText(context, "Lỗi tải: ${e.message}", Toast.L
+        Toast.makeText(context, "Lỗi tải: ${e.message}", Toast.LENGTH_LONG).show()
+    }
+}
+
+data class UploadResult(val url: String, val name: String, val size: Long)
+
+suspend fun uploadFileWithProgress(
+    context: Context,
+    uri: Uri,
+    serverBaseUrl: String,
+    onProgress: (Float) -> Unit
+): UploadResult? {
+    return withContext(Dispatchers.IO) {
+        try {
+            val name = queryName(context, uri) ?: "file_${System.currentTimeMillis()}"
+            val tmpFile = File(context.cacheDir, "up_${System.currentTimeMillis()}_${name.replace("/", "_")}")
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                tmpFile.outputStream().use { output -> input.copyTo(output) }
+            }
+
+            val fileSize = tmpFile.length()
+
+            val fileBody = ProgressRequestBody(
+                file = tmpFile,
+                contentType = "application/octet-stream".toMediaType(),
+                onProgress = onProgress
+            )
+
+            val client = OkHttpClient()
+            val body = MultipartBody.Builder()
+                .setType(MultipartBody.FORM)
+                .addFormDataPart("name", name)
+                .addFormDataPart("file", name, fileBody)
+                .build()
+            val request = Request.Builder()
+                .url("$serverBaseUrl/upload")
+                .post(body)
+                .build()
+            client.newCall(request).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext null
+                val url = resp.body?.string()?.trim() ?: return@withContext null
+                onProgress(1f)
+                UploadResult(url, name, fileSize)
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+}
+
+class ProgressRequestBody(
+    private val file: File,
+    private val contentType: okhttp3.MediaType,
+    private val onProgress: (Float) -> Unit
+) : RequestBody() {
+    override fun contentType(): okhttp3.MediaType = contentType
+
+    override fun contentLength(): Long = file.length()
+
+    override fun writeTo(sink: okio.BufferedSink) {
+        val fileSize = file.length()
+        var uploaded = 0L
+        val buffer = ByteArray(8192)
+        file.inputStream().use { input ->
+            while (true) {
+                val read = input.read(buffer)
+                if (read == -1) break
+                sink.write(buffer, 0, read)
+                uploaded += read
+                if (fileSize > 0) {
+                    onProgress(uploaded.toFloat() / fileSize.toFloat())
+                }
+            }
+        }
+        onProgress(1f)
+    }
+}
+
+private fun queryName(context: Context, uri: Uri): String? {
+    var name: String? = null
+    context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+        val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (idx >= 0 && cursor.moveToFirst()) name = cursor.getString(idx)
+    }
+    return name
+}
