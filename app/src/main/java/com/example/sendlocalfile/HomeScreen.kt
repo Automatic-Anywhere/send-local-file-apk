@@ -88,9 +88,8 @@ fun HomeScreen(
                     OutlinedTextField(
                         value = userName,
                         onValueChange = {
-                            userName = it
-                            saveUserName
-                            saveUserName(context, it)
+                        userName = it
+                        saveUserName(context, it)
                         },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text("VD: An, Bình...", color = Color(0xFF9CA3AF)) },
