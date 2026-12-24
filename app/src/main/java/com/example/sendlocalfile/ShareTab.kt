@@ -33,24 +33,25 @@ fun ShareTab(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(Color(0xFFFFF7ED))
             .padding(16.dp)
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.height(4.dp))
 
+        // Card link local
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White)
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Text(
                     "🔗 Link local",
                     fontSize = 13.sp,
-                    color = Color(0xFF64748B),
+                    color = Color(0xFF6B7280),
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(8.dp))
@@ -58,13 +59,13 @@ fun ShareTab(
                     url,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF6366F1)
+                    color = Color(0xFFEC4899)
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "Mở link này trên browser (cùng WiFi) hoặc app Android",
                     fontSize = 11.sp,
-                    color = Color(0xFF94A3B8)
+                    color = Color(0xFF9CA3AF)
                 )
                 Spacer(Modifier.height(14.dp))
                 Button(
@@ -72,20 +73,21 @@ fun ShareTab(
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF6366F1)
+                        containerColor = Color(0xFFEC4899)
                     )
                 ) {
-                    Text("📋  Copy link", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text("📋  Copy link", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
                 }
             }
         }
 
         Spacer(Modifier.height(16.dp))
 
+        // Card QR
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White)
         ) {
             Column(
@@ -95,7 +97,7 @@ fun ShareTab(
                 Text(
                     "📱 Mã QR",
                     fontSize = 13.sp,
-                    color = Color(0xFF64748B),
+                    color = Color(0xFF6B7280),
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(12.dp))
@@ -110,31 +112,32 @@ fun ShareTab(
                 Text(
                     "Quét QR này để mở app web",
                     fontSize = 12.sp,
-                    color = Color(0xFF94A3B8)
+                    color = Color(0xFF9CA3AF)
                 )
             }
         }
 
         Spacer(Modifier.height(16.dp))
 
+        // Card download APK
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White)
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Text(
                     "📲 Tải app Android (APK)",
                     fontSize = 13.sp,
-                    color = Color(0xFF64748B),
+                    color = Color(0xFF6B7280),
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "Cài đặt app để chat đầy đủ tính năng",
                     fontSize = 11.sp,
-                    color = Color(0xFF94A3B8)
+                    color = Color(0xFF9CA3AF)
                 )
                 Spacer(Modifier.height(14.dp))
                 Button(
@@ -156,7 +159,7 @@ fun ShareTab(
                         containerColor = Color(0xFF10B981)
                     )
                 ) {
-                    Text("⬇️  Tải APK", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text("⬇️  Tải APK", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
                 }
             }
         }
@@ -167,7 +170,7 @@ fun ShareTab(
             Text(
                 "💡 Ai cùng WiFi đều có thể mở link hoặc quét QR để tham gia",
                 fontSize = 12.sp,
-                color = Color(0xFF64748B),
+                color = Color(0xFF6B7280),
                 modifier = Modifier.padding(horizontal = 12.dp)
             )
         }
