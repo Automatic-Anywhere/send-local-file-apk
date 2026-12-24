@@ -2,6 +2,7 @@ package com.example.sendlocalfile
 
 import okhttp3.*
 import org.json.JSONObject
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 class ChatClient(
@@ -30,20 +31,18 @@ class ChatClient(
             override fun onMessage(webSocket: WebSocket, text: String) {
                 try {
                     val o = JSONObject(text)
-                    val type = o.optString("type", "message")
-                    if (type == "message") {
-                        val msg = ChatMessage(
-                            sender = o.optString("sender", "unknown"),
-                            text = o.optString("text", ""),
-                            timestamp = o.optLong("timestamp", System.currentTimeMillis()),
-                            fileUrl = o.optString("fileUrl", ""),
-                            fileName = o.optString("fileName", ""),
-                            fileSize = o.optLong("fileSize", 0L)
-                        )
-                        // Add TẤT CẢ tin nhắn từ server (kể cả tin cũ của mình)
-                        // → khi vào lại thấy đủ history
-                        onMessage(msg)
-                    }
+                    val msg = ChatMessage(
+                        id = o.optString("id", ""),
+                        sender = o.optString("sender", "unknown"),
+                        text = o.optString("text", ""),
+                        timestamp = o.optLong("timestamp", System.currentTimeMillis()),
+                        fileUrl = o.optString("fileUrl", ""),
+                        fileName = o.optString("fileName", ""),
+                        fileSize = o.optLong("fileSize", 0L),
+                        deleted = o.optBoolean("deleted", false),
+                        edited = o.optBoolean("edited", false)
+                    )
+                    onMessage(msg)
                 } catch (e: Exception) {
                     e.printStackTrace()
                 }
@@ -62,14 +61,33 @@ class ChatClient(
     }
 
     fun send(msg: ChatMessage) {
+        val id = if (msg.id.isEmpty()) UUID.randomUUID().toString() else msg.id
         val payload = JSONObject().apply {
-            put("type", "message")
+            put("action", "send")
+            put("id", id)
             put("sender", msg.sender)
             put("text", msg.text)
             put("timestamp", msg.timestamp)
             put("fileUrl", msg.fileUrl)
             put("fileName", msg.fileName)
             put("fileSize", msg.fileSize)
+        }.toString()
+        ws?.send(payload)
+    }
+
+    fun editMessage(id: String, newText: String) {
+        val payload = JSONObject().apply {
+            put("action", "edit")
+            put("id", id)
+            put("text", newText)
+        }.toString()
+        ws?.send(payload)
+    }
+
+    fun deleteMessage(id: String) {
+        val payload = JSONObject().apply {
+            put("action", "delete")
+            put("id", id)
         }.toString()
         ws?.send(payload)
     }
