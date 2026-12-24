@@ -45,7 +45,11 @@ fun AppNavigation() {
             serverUrl = s.url,
             isHost = s.isHost,
             serverName = s.name,
-            onBack = { screen = Screen.Home }
+            onBack = { screen = Screen.Home },
+            onConnectionLost = {
+                // Mất kết nối → out về màn hình Join Server
+                screen = Screen.JoinServer
+            }
         )
     }
 }
