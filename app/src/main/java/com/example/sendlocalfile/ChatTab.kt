@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,16 +50,22 @@ fun ChatTab(
     connected: Boolean,
     serverBaseUrl: String,
     onSendText: (String) -> Unit,
-    onSendFile: (ChatMessage) -> Unit
+    onSendFile: (ChatMessage) -> Unit,
+    onEditMessage: (String, String) -> Unit,
+    onDeleteMessage: (String) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf("") }
     var uploading by remember { mutableStateOf(false) }
+    var editingMessage by remember { mutableStateOf<ChatMessage?>(null) }
     val listState = rememberLazyListState()
 
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1)
+    // Cuộn xuống cuối khi có tin mới (trừ khi đang edit)
+    LaunchedEffect(messages.size, editingMessage) {
+        if (messages.isNotEmpty() && editingMessage == null) {
+            listState.animateScrollToItem(messages.size - 1)
+        }
     }
 
     val pickFileLauncher = rememberLauncherForActivityResult(
@@ -69,6 +78,7 @@ fun ChatTab(
             uploading = false
             if (result != null) {
                 val msg = ChatMessage(
+                    id = UUID.randomUUID().toString(),
                     sender = myName,
                     text = "",
                     timestamp = System.currentTimeMillis(),
@@ -85,15 +95,16 @@ fun ChatTab(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(Color(0xFF1A0B2E))
     ) {
         if (!connected) {
-            Surface(color = Color(0xFFFEE2E2)) {
+            Surface(color = Color(0xFFEF4444)) {
                 Text(
-                    "Chưa kết nối...",
+                    "Mất kết nối server...",
                     modifier = Modifier.fillMaxWidth().padding(8.dp),
                     fontSize = 12.sp,
-                    color = Color(0xFFDC2626)
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
@@ -104,16 +115,17 @@ fun ChatTab(
                 .weight(1f)
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp),
-            contentPadding = PaddingValues(vertical = 12.dp)
+            contentPadding = PaddingValues(vertical = 12.dp),
+            verticalArrangement = Arrangement.Bottom
         ) {
-            items(messages) { msg ->
+            items(messages, key = { it.id.ifEmpty { it.timestamp.toString() + it.sender } }) { msg ->
                 MessageBubble(
                     msg = msg,
                     isMine = msg.sender == myName,
                     serverBaseUrl = serverBaseUrl,
-                    onClickFile = { url, name ->
-                        downloadFile(context, url, name)
-                    }
+                    onClickFile = { url, name -> downloadFile(context, url, name) },
+                    onEdit = { editingMessage = msg },
+                    onDelete = { onDeleteMessage(msg.id) }
                 )
             }
         }
@@ -121,13 +133,48 @@ fun ChatTab(
         if (uploading) {
             LinearProgressIndicator(
                 modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFF6366F1)
+                color = Color(0xFFEC4899),
+                trackColor = Color(0xFF2D1B4E)
             )
+        }
+
+        // Banner đang edit
+        editingMessage?.let { editMsg ->
+            Surface(
+                color = Color(0xFF2D1B4E),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "✏️ Đang chỉnh sửa",
+                            fontSize = 11.sp,
+                            color = Color(0xFFEC4899),
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            editMsg.text.take(60),
+                            fontSize = 12.sp,
+                            color = Color.White.copy(alpha = 0.7f),
+                            maxLines = 1
+                        )
+                    }
+                    IconButton(onClick = {
+                        editingMessage = null
+                        input = ""
+                    }) {
+                        Text("✕", color = Color.White, fontSize = 20.sp)
+                    }
+                }
+            }
         }
 
         Surface(
             tonalElevation = 4.dp,
-            color = Color.White,
+            color = Color(0xFF2D1B4E),
             shadowElevation = 8.dp
         ) {
             Row(
@@ -138,13 +185,13 @@ fun ChatTab(
             ) {
                 IconButton(
                     onClick = { pickFileLauncher.launch(arrayOf("*/*")) },
-                    enabled = connected && !uploading,
+                    enabled = connected && !uploading && editingMessage == null,
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         Icons.Filled.AttachFile,
                         contentDescription = "Gửi file",
-                        tint = Color(0xFF6366F1)
+                        tint = Color(0xFFEC4899)
                     )
                 }
                 OutlinedTextField(
@@ -152,34 +199,46 @@ fun ChatTab(
                     onValueChange = { input = it },
                     modifier = Modifier.weight(1f),
                     placeholder = {
-                        Text("Nhập tin nhắn...", color = Color(0xFF94A3B8))
+                        Text(
+                            if (editingMessage != null) "Sửa tin nhắn..." else "Nhập tin nhắn...",
+                            color = Color.White.copy(alpha = 0.5f)
+                        )
                     },
                     maxLines = 4,
                     shape = RoundedCornerShape(24.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Color(0xFF6366F1),
-                        unfocusedBorderColor = Color(0xFFE2E8F0),
-                        focusedContainerColor = Color(0xFFF8FAFC),
-                        unfocusedContainerColor = Color(0xFFF8FAFC)
+                        focusedBorderColor = Color(0xFFEC4899),
+                        unfocusedBorderColor = Color(0xFF6B21A8),
+                        focusedContainerColor = Color(0xFF1A0B2E),
+                        unfocusedContainerColor = Color(0xFF1A0B2E),
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        cursorColor = Color(0xFFEC4899)
                     )
                 )
                 Spacer(Modifier.width(8.dp))
                 FilledIconButton(
                     onClick = {
                         if (input.isNotBlank()) {
-                            onSendText(input.trim())
+                            val editing = editingMessage
+                            if (editing != null) {
+                                onEditMessage(editing.id, input.trim())
+                                editingMessage = null
+                            } else {
+                                onSendText(input.trim())
+                            }
                             input = ""
                         }
                     },
                     enabled = connected && input.isNotBlank(),
                     modifier = Modifier.size(48.dp),
                     colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = Color(0xFF6366F1)
+                        containerColor = Color(0xFFEC4899)
                     )
                 ) {
                     Icon(
-                        Icons.Filled.Send,
-                        contentDescription = "Gửi",
+                        if (editingMessage != null) Icons.Filled.Edit else Icons.Filled.Send,
+                        contentDescription = if (editingMessage != null) "Lưu" else "Gửi",
                         tint = Color.White
                     )
                 }
@@ -193,13 +252,17 @@ fun MessageBubble(
     msg: ChatMessage,
     isMine: Boolean,
     serverBaseUrl: String,
-    onClickFile: (String, String) -> Unit
+    onClickFile: (String, String) -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    val bg = if (isMine) Color(0xFF6366F1) else Color.White
-    val textColor = if (isMine) Color.White else Color(0xFF0F172A)
+    val bg = if (isMine) Color(0xFFEC4899) else Color(0xFF2D1B4E)
+    val textColor = Color.White
     val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(msg.timestamp))
+
+    var showMenu by remember { mutableStateOf(false) }
 
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -213,78 +276,144 @@ fun MessageBubble(
                 Text(
                     msg.sender,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF64748B),
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFA855F7),
                     modifier = Modifier.padding(start = 12.dp, bottom = 3.dp)
                 )
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .background(
-                            color = bg,
-                            shape = RoundedCornerShape(18.dp)
-                        )
-                        .then(
-                            if (msg.isFile) Modifier.clickable {
-                                val fullUrl = if (msg.fileUrl.startsWith("http")) msg.fileUrl
-                                else serverBaseUrl + msg.fileUrl
-                                onClickFile(fullUrl, msg.fileName)
-                            } else Modifier
-                        )
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
+            Box {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (msg.isFile) {
-                        Column {
+                    Box(
+                        modifier = Modifier
+                            .background(
+                                color = if (msg.deleted) Color(0xFF1A0B2E) else bg,
+                                shape = RoundedCornerShape(18.dp)
+                            )
+                            .then(
+                                if (msg.isFile && !msg.deleted) Modifier.clickable {
+                                    val fullUrl = if (msg.fileUrl.startsWith("http")) msg.fileUrl
+                                    else serverBaseUrl + msg.fileUrl
+                                    onClickFile(fullUrl, msg.fileName)
+                                } else Modifier
+                            )
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        if (msg.deleted) {
                             Text(
-                                "📎 ${msg.fileName}",
-                                color = textColor,
+                                "🗑️ Tin nhắn đã xóa",
+                                color = Color.White.copy(alpha = 0.5f),
                                 fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontStyle = FontStyle.Italic
                             )
-                            Text(
-                                "${msg.fileSize / 1024} KB",
-                                color = textColor.copy(alpha = 0.75f),
-                                fontSize = 11.sp
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                "⬇️ Nhấn để tải xuống",
-                                color = textColor,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    } else {
-                        Text(msg.text, color = textColor, fontSize = 15.sp)
-                    }
-                }
-
-                Spacer(Modifier.width(4.dp))
-
-                IconButton(
-                    onClick = {
-                        val copyText = if (msg.isFile) {
-                            val fullUrl = if (msg.fileUrl.startsWith("http")) msg.fileUrl
-                            else serverBaseUrl + msg.fileUrl
-                            fullUrl
+                        } else if (msg.isFile) {
+                            Column {
+                                Text(
+                                    "📎 ${msg.fileName}",
+                                    color = textColor,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    "${msg.fileSize / 1024} KB",
+                                    color = textColor.copy(alpha = 0.75f),
+                                    fontSize = 11.sp
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    "⬇️ Nhấn để tải xuống",
+                                    color = textColor,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
                         } else {
-                            msg.text
+                            Column {
+                                Text(msg.text, color = textColor, fontSize = 15.sp)
+                                if (msg.edited) {
+                                    Text(
+                                        "(đã chỉnh sửa)",
+                                        color = textColor.copy(alpha = 0.6f),
+                                        fontSize = 10.sp,
+                                        fontStyle = FontStyle.Italic
+                                    )
+                                }
+                            }
                         }
-                        clipboard.setText(AnnotatedString(copyText))
-                        Toast.makeText(context, "Đã copy", Toast.LENGTH_SHORT).show()
-                    },
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Text("📋", fontSize = 14.sp)
+                    }
+
+                    Spacer(Modifier.width(4.dp))
+
+                    if (!msg.deleted) {
+                        if (isMine) {
+                            // Nút menu cho tin của mình
+                            Box {
+                                IconButton(
+                                    onClick = { showMenu = true },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Text("⋮", fontSize = 20.sp, color = Color.White)
+                                }
+                                DropdownMenu(
+                                    expanded = showMenu,
+                                    onDismissRequest = { showMenu = false }
+                                ) {
+                                    if (!msg.isFile) {
+                                        DropdownMenuItem(
+                                            text = { Text("✏️ Chỉnh sửa") },
+                                            onClick = {
+                                                showMenu = false
+                                                onEdit()
+                                            }
+                                        )
+                                    }
+                                    DropdownMenuItem(
+                                        text = { Text("📋 Copy") },
+                                        onClick = {
+                                            showMenu = false
+                                            val copyText = if (msg.isFile) {
+                                                val fullUrl = if (msg.fileUrl.startsWith("http")) msg.fileUrl
+                                                else serverBaseUrl + msg.fileUrl
+                                                fullUrl
+                                            } else msg.text
+                                            clipboard.setText(AnnotatedString(copyText))
+                                            Toast.makeText(context, "Đã copy", Toast.LENGTH_SHORT).show()
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("🗑️ Xóa", color = Color(0xFFEF4444)) },
+                                        onClick = {
+                                            showMenu = false
+                                            onDelete()
+                                        }
+                                    )
+                                }
+                            }
+                        } else {
+                            // Chỉ nút copy cho tin người khác
+                            IconButton(
+                                onClick = {
+                                    val copyText = if (msg.isFile) {
+                                        val fullUrl = if (msg.fileUrl.startsWith("http")) msg.fileUrl
+                                        else serverBaseUrl + msg.fileUrl
+                                        fullUrl
+                                    } else msg.text
+                                    clipboard.setText(AnnotatedString(copyText))
+                                    Toast.makeText(context, "Đã copy", Toast.LENGTH_SHORT).show()
+                                },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Text("📋", fontSize = 14.sp)
+                            }
+                        }
+                    }
                 }
             }
             Text(
                 time,
                 fontSize = 10.sp,
-                color = Color(0xFF94A3B8),
+                color = Color.White.copy(alpha = 0.5f),
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp)
             )
         }
