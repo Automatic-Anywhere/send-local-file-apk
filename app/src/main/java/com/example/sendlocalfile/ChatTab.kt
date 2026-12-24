@@ -489,7 +489,6 @@ private fun downloadFile(context: Context, url: String, fileName: String) {
         Toast.makeText(context, "Đang tải: $fileName", Toast.LENGTH_SHORT).show()
     } catch (e: Exception) {
         e.printStackTrace()
-        Toast.makeText(context, "Lỗi tải: ${e.message}", Toast.L
         Toast.makeText(context, "Lỗi tải: ${e.message}", Toast.LENGTH_LONG).show()
     }
 }
