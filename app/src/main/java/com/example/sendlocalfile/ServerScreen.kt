@@ -102,11 +102,11 @@ fun ServerScreen(
     val displayName = if (isHost) "🖥️ $serverName" else "📱 $serverName"
 
     Scaffold(
-        containerColor = Color(0xFFFFF7ED),
+        containerColor = Color(0xFFE8EAF6),
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFFEC4899),
+                    containerColor = Color(0xFF5C6BC0),
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White
                 ),
@@ -122,7 +122,7 @@ fun ServerScreen(
                             if (isHost) activeUrl else statusText,
                             fontSize = 11.sp,
                             maxLines = 1,
-                            color = if (connected) Color(0xFFD1FAE5) else Color(0xFFFECACA)
+                            color = if (connected) Color(0xFFB2DFDB) else Color(0xFFFFCDD2)
                         )
                     }
                 },
@@ -162,7 +162,7 @@ fun ServerScreen(
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
             TabRow(
                 selectedTabIndex = selectedTab,
-                containerColor = Color(0xFFEC4899),
+                containerColor = Color(0xFF5C6BC0),
                 contentColor = Color.White
             ) {
                 Tab(
@@ -172,7 +172,7 @@ fun ServerScreen(
                         Text(
                             "💬 Chat",
                             fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Normal,
-                            color = if (selectedTab == 0) Color.White else Color.White.copy(alpha = 0.75f)
+                            color = if (selectedTab == 0) Color.White else Color.White.copy(alpha = 0.8f)
                         )
                     }
                 )
@@ -183,7 +183,7 @@ fun ServerScreen(
                         Text(
                             "📤 Chia sẻ",
                             fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Normal,
-                            color = if (selectedTab == 1) Color.White else Color.White.copy(alpha = 0.75f)
+                            color = if (selectedTab == 1) Color.White else Color.White.copy(alpha = 0.8f)
                         )
                     }
                 )
@@ -267,23 +267,23 @@ fun ServerScreen(
             containerColor = Color.White,
             onDismissRequest = { showNameDialog = false },
             title = {
-                Text("Đổi tên người dùng", fontWeight = FontWeight.Bold, color = Color(0xFF1F2937))
+                Text("Đổi tên người dùng", fontWeight = FontWeight.Bold, color = Color(0xFF263238))
             },
             text = {
                 OutlinedTextField(
                     value = nameEditText,
                     onValueChange = { nameEditText = it },
-                    label = { Text("Tên hiển thị", color = Color(0xFF6B7280)) },
-                    placeholder = { Text("VD: An, Bình...", color = Color(0xFF9CA3AF)) },
+                    label = { Text("Tên hiển thị", color = Color(0xFF546E7A)) },
+                    placeholder = { Text("VD: An, Bình...", color = Color(0xFF90A4AE)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Color(0xFFEC4899),
-                        unfocusedBorderColor = Color(0xFFFBCFE8),
-                        focusedTextColor = Color(0xFF1F2937),
-                        unfocusedTextColor = Color(0xFF1F2937),
-                        cursorColor = Color(0xFFEC4899)
+                        focusedBorderColor = Color(0xFF5C6BC0),
+                        unfocusedBorderColor = Color(0xFFC5CAE9),
+                        focusedTextColor = Color(0xFF263238),
+                        unfocusedTextColor = Color(0xFF263238),
+                        cursorColor = Color(0xFF5C6BC0)
                     )
                 )
             },
@@ -318,7 +318,7 @@ fun ServerScreen(
                         }
                         showNameDialog = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEC4899)),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5C6BC0)),
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
                 ) {
                     Text("Lưu", color = Color.White)
@@ -326,7 +326,7 @@ fun ServerScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showNameDialog = false }) {
-                    Text("Hủy", color = Color(0xFF6B7280))
+                    Text("Hủy", color = Color(0xFF546E7A))
                 }
             }
         )
