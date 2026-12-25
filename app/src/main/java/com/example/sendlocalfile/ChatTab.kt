@@ -3,8 +3,10 @@ package com.example.sendlocalfile
 import android.app.DownloadManager
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.provider.OpenableColumns
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -67,7 +69,10 @@ fun ChatTab(
     var editingMessage by remember { mutableStateOf<ChatMessage?>(null) }
     val listState = rememberLazyListState()
 
-    LaunchedEffect(messages.size, editingMessage) {
+    LaunchedEffect(
+        messages.size,
+        editingMessage
+    ) {
         if (messages.isNotEmpty() && editingMessage == null) {
             listState.animateScrollToItem(messages.size - 1)
         }
@@ -222,7 +227,6 @@ fun ChatTab(
             }
         }
 
-        // Input bar dạng card bo góc
         Surface(
             color = Color(0xFFF8FAFC),
             modifier = Modifier.fillMaxWidth()
@@ -237,7 +241,11 @@ fun ChatTab(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Color.White, RoundedCornerShape(24.dp))
-                        .border(2.dp, if (editingMessage != null) Color(0xFF6366F1) else Color(0xFFE2E8F0), RoundedCornerShape(24.dp))
+                        .border(
+                            2.dp,
+                            if (editingMessage != null) Color(0xFF6366F1) else Color(0xFFE2E8F0),
+                            RoundedCornerShape(24.dp)
+                        )
                         .padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -328,7 +336,6 @@ fun MessageBubble(
             horizontalAlignment = if (isMine) Alignment.End else Alignment.Start,
             modifier = Modifier.widthIn(max = 300.dp)
         ) {
-            // Avatar + tên cho theirs
             if (!isMine && !msg.deleted) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -362,7 +369,6 @@ fun MessageBubble(
                 }
             }
 
-            // Bubble
             Box(
                 modifier = Modifier
                     .clip(
@@ -385,8 +391,11 @@ fun MessageBubble(
                     )
                     .then(
                         if (msg.isFile && !msg.deleted) Modifier.clickable {
-                            val fullUrl = if (msg.fileUrl.startsWith("http")) msg.fileUrl
-                            else serverBaseUrl + msg.fileUrl
+                            var fullUrl = msg.fileUrl
+                            if (!fullUrl.startsWith("http")) {
+                                fullUrl = if (serverBaseUrl.endsWith("/")) serverBaseUrl + fullUrl.trimStart('/')
+                                else serverBaseUrl + "/" + fullUrl.trimStart('/')
+                            }
                             onClickFile(fullUrl, msg.fileName)
                         } else Modifier
                     )
@@ -425,7 +434,7 @@ fun MessageBubble(
                     Text(msg.text, color = textColor, fontSize = 13.sp)
                 }
             }
-            // Action buttons
+
             if (!msg.deleted) {
                 Spacer(Modifier.height(5.dp))
                 Row(
@@ -438,13 +447,18 @@ fun MessageBubble(
                         bgColor = Color.White,
                         borderColor = Color(0xFFE2E8F0),
                         onClick = {
-                            val copyText = if (msg.isFile) {
-                                val fullUrl = if (msg.fileUrl.startsWith("http")) msg.fileUrl
-                                else serverBaseUrl + msg.fileUrl
-                                fullUrl
-                            } else msg.text
+                            var copyText: String
+                            if (msg.isFile) {
+                                copyText = msg.fileUrl
+                                if (!copyText.startsWith("http")) {
+                                    copyText = if (serverBaseUrl.endsWith("/")) serverBaseUrl + copyText.trimStart('/')
+                                    else serverBaseUrl + "/" + copyText.trimStart('/')
+                                }
+                            } else {
+                                copyText = msg.text
+                            }
                             clipboard.setText(AnnotatedString(copyText))
-                            Toast.makeText(context, "Đã copy", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Đã copy: $copyText", Toast.LENGTH_SHORT).show()
                         }
                     )
 
@@ -524,20 +538,35 @@ private fun MiniActionButton(
 
 private fun downloadFile(context: Context, url: String, fileName: String) {
     try {
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            Toast.makeText(context, "❌ URL không hợp lệ: $url", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val safeName = fileName
+            .replace(Regex("[^a-zA-Z0-9._\\-]"), "_")
+            .take(80)
+            .ifEmpty { "download_${System.currentTimeMillis()}" }
+
         val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val uri = Uri.parse(url)
+
         val request = DownloadManager.Request(uri)
             .setTitle(fileName)
             .setDescription("Đang tải file...")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
             .setAllowedOverMetered(true)
             .setAllowedOverRoaming(true)
-        dm.enqueue(request)
-        Toast.makeText(context, "Đang tải: $fileName", Toast.LENGTH_SHORT).show()
+            .setDestinationInExternalPublicDir(
+                Environment.DIRECTORY_DOWNLOADS, safeName
+            )
+
+        val downloadId = dm.enqueue(request)
+        Toast.makeText(context, "⬇️ Đang tải: $fileName", Toast.LENGTH_SHORT).show()
+        Log.d("DownloadMgr", "Enqueued: id=$downloadId url=$url")
     } catch (e: Exception) {
         e.printStackTrace()
-        Toast.makeText(context, "Lỗi tải: ${e.message}", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, "❌ Lỗi tải: ${e.message}", Toast.LENGTH_LONG).show()
     }
 }
 
@@ -571,8 +600,10 @@ suspend fun uploadFileWithProgress(
                 .addFormDataPart("name", name)
                 .addFormDataPart("file", name, fileBody)
                 .build()
+            val uploadUrl = if (serverBaseUrl.endsWith("/")) "${serverBaseUrl}upload"
+            else "${serverBaseUrl}/upload"
             val request = Request.Builder()
-                .url("$serverBaseUrl/upload")
+                .url(uploadUrl)
                 .post(body)
                 .build()
             client.newCall(request).execute().use { resp ->
