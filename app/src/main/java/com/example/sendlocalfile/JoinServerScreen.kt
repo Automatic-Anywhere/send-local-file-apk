@@ -2,7 +2,6 @@ package com.example.sendlocalfile
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,7 +17,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -254,7 +252,6 @@ fun JoinServerScreen(
                                     .fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                // Dot online/offline
                                 Box(
                                     modifier = Modifier
                                         .size(12.dp)
@@ -300,7 +297,6 @@ fun JoinServerScreen(
                                     )
                                 }
 
-                                // Bút
                                 BigActionIcon(
                                     icon = Icons.Filled.Edit,
                                     contentDescription = "Đổi tên",
@@ -314,7 +310,6 @@ fun JoinServerScreen(
 
                                 Spacer(Modifier.width(6.dp))
 
-                                // Thùng rác
                                 BigActionIcon(
                                     icon = Icons.Filled.Delete,
                                     contentDescription = "Xóa",
@@ -325,7 +320,6 @@ fun JoinServerScreen(
 
                                 Spacer(Modifier.width(6.dp))
 
-                                // Mũi tên vào
                                 BigActionIcon(
                                     icon = Icons.AutoMirrored.Filled.ArrowForward,
                                     contentDescription = "Vào",
@@ -344,7 +338,6 @@ fun JoinServerScreen(
         }
     }
 
-    // Dialog đặt tên
     if (showAskNameDialog) {
         AlertDialog(
             containerColor = Color.White,
@@ -391,7 +384,6 @@ fun JoinServerScreen(
         )
     }
 
-    // Dialog đổi tên
     val renaming = showRenameDialog
     if (renaming != null) {
         AlertDialog(
@@ -442,7 +434,6 @@ fun JoinServerScreen(
         )
     }
 
-    // Dialog xóa
     val deleting = showDeleteDialog
     if (deleting != null) {
         AlertDialog(
