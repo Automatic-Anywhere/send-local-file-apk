@@ -2,6 +2,7 @@ package com.example.sendlocalfile
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -134,11 +136,11 @@ fun JoinServerScreen(
     }
 
     Scaffold(
-        containerColor = Color(0xFFE8EAF6),
+        containerColor = Color(0xFFF8FAFC),
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF5C6BC0),
+                    containerColor = Color(0xFF6366F1),
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White
                 ),
@@ -157,13 +159,15 @@ fun JoinServerScreen(
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
+            // Card nhập URL
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
+                shape = RoundedCornerShape(20.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0))
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(modifier = Modifier.padding(18.dp)) {
                     OutlinedTextField(
                         value = url,
                         onValueChange = { url = it; error = null },
@@ -171,51 +175,51 @@ fun JoinServerScreen(
                         placeholder = { Text("http://192.168.1.5:8080") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color(0xFF5C6BC0),
-                            unfocusedBorderColor = Color(0xFFC5CAE9),
-                            focusedTextColor = Color(0xFF263238),
-                            unfocusedTextColor = Color(0xFF263238),
-                            cursorColor = Color(0xFF5C6BC0)
+                            focusedBorderColor = Color(0xFF6366F1),
+                            unfocusedBorderColor = Color(0xFFE2E8F0),
+                            focusedTextColor = Color(0xFF0F172A),
+                            unfocusedTextColor = Color(0xFF0F172A),
+                            cursorColor = Color(0xFF6366F1)
                         )
                     )
 
                     if (error != null) {
                         Spacer(Modifier.height(8.dp))
-                        Text(error!!, color = Color(0xFFE57373), fontSize = 13.sp)
+                        Text(error!!, color = Color(0xFFEF4444), fontSize = 13.sp)
                     }
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(14.dp))
 
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedButton(
                             onClick = { launchScanner() },
                             modifier = Modifier.weight(1f).height(52.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF5C6BC0))
+                            shape = RoundedCornerShape(14.dp),
+                            border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFF6366F1))
                         ) {
-                            Text("📷  Quét QR", fontSize = 15.sp, color = Color(0xFF5C6BC0))
+                            Text("📷  Quét QR", fontSize = 15.sp, color = Color(0xFF6366F1), fontWeight = FontWeight.SemiBold)
                         }
                         Button(
                             onClick = { promptAndJoin(url) },
                             modifier = Modifier.weight(1f).height(52.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5C6BC0))
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6366F1))
                         ) {
-                            Text("✅  Tham gia", fontSize = 15.sp, color = Color.White)
+                            Text("✅  Tham gia", fontSize = 15.sp, color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(20.dp))
 
             Text(
                 "Server đã tham gia:",
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
-                color = Color(0xFF263238)
+                color = Color(0xFF0F172A)
             )
             Spacer(Modifier.height(12.dp))
 
@@ -223,41 +227,44 @@ fun JoinServerScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFF1F5F9)),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE0E7FF))
                 ) {
                     Text(
                         "Chưa có server nào. Nhập URL hoặc quét QR để tham gia.",
                         fontSize = 13.sp,
-                        color = Color(0xFF546E7A),
+                        color = Color(0xFF64748B),
                         modifier = Modifier.padding(16.dp)
                     )
                 }
             } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(savedServers) { entry ->
                         val status = onlineStatus[entry.url]
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.White)
+                            shape = RoundedCornerShape(18.dp),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0))
                         ) {
                             Row(
                                 modifier = Modifier
-                                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                                    .padding(horizontal = 14.dp, vertical = 14.dp)
                                     .fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                // Dot online/offline
                                 Box(
                                     modifier = Modifier
-                                        .size(16.dp)
+                                        .size(12.dp)
+                                        .clip(CircleShape)
                                         .background(
-                                            color = when (status) {
-                                                true -> Color(0xFF26A69A)
-                                                false -> Color(0xFFE57373)
+                                            when (status) {
+                                                true -> Color(0xFF10B981)
+                                                false -> Color(0xFFEF4444)
                                                 null -> Color(0xFFB0BEC5)
-                                            },
-                                            shape = CircleShape
+                                            }
                                         )
                                 )
 
@@ -266,17 +273,15 @@ fun JoinServerScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         entry.name,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (status == false)
-                                            Color(0xFF90A4AE)
-                                        else Color(0xFF263238),
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (status == false) Color(0xFF94A3B8) else Color(0xFF0F172A),
                                         maxLines = 1
                                     )
                                     Text(
                                         entry.url,
                                         fontSize = 11.sp,
-                                        color = Color(0xFF90A4AE),
+                                        color = Color(0xFF94A3B8),
                                         maxLines = 1
                                     )
                                     Text(
@@ -286,20 +291,21 @@ fun JoinServerScreen(
                                             null -> "Đang kiểm tra..."
                                         },
                                         fontSize = 11.sp,
-                                        fontWeight = FontWeight.Medium,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = when (status) {
-                                            true -> Color(0xFF26A69A)
-                                            false -> Color(0xFFE57373)
-                                            null -> Color(0xFF90A4AE)
+                                            true -> Color(0xFF10B981)
+                                            false -> Color(0xFFEF4444)
+                                            null -> Color(0xFF94A3B8)
                                         }
                                     )
                                 }
 
+                                // Bút
                                 BigActionIcon(
                                     icon = Icons.Filled.Edit,
                                     contentDescription = "Đổi tên",
-                                    tint = Color(0xFF5C6BC0),
-                                    bgColor = Color(0xFFC5CAE9),
+                                    tint = Color(0xFF6366F1),
+                                    bgColor = Color(0xFFE0E7FF),
                                     onClick = {
                                         renameText = entry.name
                                         showRenameDialog = entry
@@ -308,23 +314,25 @@ fun JoinServerScreen(
 
                                 Spacer(Modifier.width(6.dp))
 
+                                // Thùng rác
                                 BigActionIcon(
                                     icon = Icons.Filled.Delete,
                                     contentDescription = "Xóa",
-                                    tint = Color(0xFFE57373),
-                                    bgColor = Color(0xFFFFCDD2),
+                                    tint = Color(0xFFEF4444),
+                                    bgColor = Color(0xFFFEE2E2),
                                     onClick = { showDeleteDialog = entry }
                                 )
 
                                 Spacer(Modifier.width(6.dp))
 
+                                // Mũi tên vào
                                 BigActionIcon(
                                     icon = Icons.AutoMirrored.Filled.ArrowForward,
                                     contentDescription = "Vào",
-                                    tint = if (status == false) Color(0xFFB0BEC5) else Color(0xFF26A69A),
+                                    tint = if (status == false) Color(0xFFB0BEC5) else Color(0xFF10B981),
                                     bgColor = if (status == false)
-                                        Color(0xFFECEFF1)
-                                    else Color(0xFFB2DFDB),
+                                        Color(0xFFF1F5F9)
+                                    else Color(0xFFD1FAE5),
                                     enabled = status != false,
                                     onClick = { clickSaved(entry) }
                                 )
@@ -336,17 +344,18 @@ fun JoinServerScreen(
         }
     }
 
+    // Dialog đặt tên
     if (showAskNameDialog) {
         AlertDialog(
             containerColor = Color.White,
             onDismissRequest = { showAskNameDialog = false },
-            title = { Text("Đặt tên cho server", fontWeight = FontWeight.Bold, color = Color(0xFF263238)) },
+            title = { Text("Đặt tên cho server", fontWeight = FontWeight.Bold, color = Color(0xFF0F172A)) },
             text = {
                 Column {
                     Text(
                         "URL: $askNameUrl",
                         fontSize = 12.sp,
-                        color = Color(0xFF546E7A)
+                        color = Color(0xFF64748B)
                     )
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
@@ -356,11 +365,11 @@ fun JoinServerScreen(
                         placeholder = { Text("VD: PC của An") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color(0xFF5C6BC0),
-                            unfocusedBorderColor = Color(0xFFC5CAE9),
-                            cursorColor = Color(0xFF5C6BC0)
+                            focusedBorderColor = Color(0xFF6366F1),
+                            unfocusedBorderColor = Color(0xFFE2E8F0),
+                            cursorColor = Color(0xFF6366F1)
                         )
                     )
                 }
@@ -369,31 +378,32 @@ fun JoinServerScreen(
                 Button(
                     onClick = { confirmAddAndJoin() },
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5C6BC0))
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6366F1))
                 ) {
-                    Text("Vào server", color = Color.White)
+                    Text("Vào server", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showAskNameDialog = false }) {
-                    Text("Hủy", color = Color(0xFF546E7A))
+                    Text("Hủy", color = Color(0xFF64748B))
                 }
             }
         )
     }
 
+    // Dialog đổi tên
     val renaming = showRenameDialog
     if (renaming != null) {
         AlertDialog(
             containerColor = Color.White,
             onDismissRequest = { showRenameDialog = null },
-            title = { Text("Đổi tên server", fontWeight = FontWeight.Bold, color = Color(0xFF263238)) },
+            title = { Text("Đổi tên server", fontWeight = FontWeight.Bold, color = Color(0xFF0F172A)) },
             text = {
                 Column {
                     Text(
                         "URL: ${renaming.url}",
                         fontSize = 12.sp,
-                        color = Color(0xFF546E7A)
+                        color = Color(0xFF64748B)
                     )
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
@@ -402,11 +412,11 @@ fun JoinServerScreen(
                         label = { Text("Tên mới") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color(0xFF5C6BC0),
-                            unfocusedBorderColor = Color(0xFFC5CAE9),
-                            cursorColor = Color(0xFF5C6BC0)
+                            focusedBorderColor = Color(0xFF6366F1),
+                            unfocusedBorderColor = Color(0xFFE2E8F0),
+                            cursorColor = Color(0xFF6366F1)
                         )
                     )
                 }
@@ -419,29 +429,30 @@ fun JoinServerScreen(
                         showRenameDialog = null
                     },
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF5C6BC0))
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6366F1))
                 ) {
-                    Text("Lưu", color = Color.White)
+                    Text("Lưu", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showRenameDialog = null }) {
-                    Text("Hủy", color = Color(0xFF546E7A))
+                    Text("Hủy", color = Color(0xFF64748B))
                 }
             }
         )
     }
 
+    // Dialog xóa
     val deleting = showDeleteDialog
     if (deleting != null) {
         AlertDialog(
             containerColor = Color.White,
             onDismissRequest = { showDeleteDialog = null },
-            title = { Text("Xóa server?", fontWeight = FontWeight.Bold, color = Color(0xFF263238)) },
+            title = { Text("Xóa server?", fontWeight = FontWeight.Bold, color = Color(0xFF0F172A)) },
             text = {
                 Text(
                     "Bạn có chắc muốn xóa \"${deleting.name}\" khỏi danh sách?",
-                    color = Color(0xFF546E7A)
+                    color = Color(0xFF64748B)
                 )
             },
             confirmButton = {
@@ -452,15 +463,15 @@ fun JoinServerScreen(
                         onlineStatus.remove(deleting.url)
                         showDeleteDialog = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE57373)),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Xóa", color = Color.White)
+                    Text("Xóa", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = null }) {
-                    Text("Hủy", color = Color(0xFF546E7A))
+                    Text("Hủy", color = Color(0xFF64748B))
                 }
             }
         )
@@ -480,7 +491,7 @@ private fun BigActionIcon(
         shape = CircleShape,
         color = bgColor,
         modifier = Modifier
-            .size(44.dp)
+            .size(40.dp)
             .clip(CircleShape)
     ) {
         IconButton(
@@ -492,7 +503,7 @@ private fun BigActionIcon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = if (enabled) tint else Color(0xFFB0BEC5),
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(20.dp)
             )
         }
     }
