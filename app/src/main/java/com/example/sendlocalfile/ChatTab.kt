@@ -425,9 +425,6 @@ fun MessageBubble(
                     Text(msg.text, color = textColor, fontSize = 13.sp)
                 }
             }
-
-            // Action buttons
-            if (!msg.deleted
             // Action buttons
             if (!msg.deleted) {
                 Spacer(Modifier.height(5.dp))
