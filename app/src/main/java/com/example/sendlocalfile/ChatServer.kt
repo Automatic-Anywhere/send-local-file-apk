@@ -33,7 +33,7 @@ import kotlinx.coroutines.channels.ClosedReceiveChannelException
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.util.UUID
+import java.net.URLEncoder
 
 class ChatServer(
     private val appContext: Context,
@@ -124,6 +124,7 @@ class ChatServer(
 
     private suspend fun handleWebSocket(session: DefaultWebSocketSession) {
         clients.add(session)
+        println("[WS] Client connected - total ${clients.size}")
         try {
             history.takeLast(100).forEach { msg ->
                 session.send(Frame.Text(messageToJson(msg)))
@@ -149,7 +150,13 @@ class ChatServer(
                             val id = data.optString("id", "")
                             val idx = history.indexOfFirst { it.id == id }
                             if (idx >= 0) {
-                                val updated = history[idx].copy(deleted = true, text = "", fileUrl = "", fileName = "", fileSize = 0)
+                                val updated = history[idx].copy(
+                                    deleted = true,
+                                    text = "",
+                                    fileUrl = "",
+                                    fileName = "",
+                                    fileSize = 0
+                                )
                                 history[idx] = updated
                                 onMessage(updated)
                                 broadcastSuspend(updated)
@@ -157,7 +164,7 @@ class ChatServer(
                         }
                         else -> {
                             val msg = ChatMessage(
-                                id = data.optString("id", UUID.randomUUID().toString()),
+                                id = data.optString("id", java.util.UUID.randomUUID().toString()),
                                 sender = data.optString("sender", "unknown"),
                                 text = data.optString("text", ""),
                                 timestamp = data.optLong("timestamp", System.currentTimeMillis()),
@@ -178,6 +185,7 @@ class ChatServer(
             e.printStackTrace()
         } finally {
             clients.remove(session)
+            println("[WS] Client disconnected - total ${clients.size}")
         }
     }
 
@@ -245,6 +253,7 @@ class ChatServer(
             val f = savedFile
             if (id != null && f != null) {
                 files[id] = f to (name ?: f.name)
+                println("[UPLOAD] ${name ?: f.name} (${f.length()} bytes) id=$id")
                 call.respondText("/download/$id", ContentType.Text.Plain)
             } else {
                 call.respondText("No file", status = HttpStatusCode.BadRequest)
@@ -261,20 +270,38 @@ class ChatServer(
             call.respondText("Missing id", status = HttpStatusCode.BadRequest)
             return
         }
+
         val entry = files[id]
         if (entry == null) {
+            println("[DOWNLOAD] Not found: $id")
             call.respondText("Not found", status = HttpStatusCode.NotFound)
             return
         }
+
         val (file, displayName) = entry
         if (!file.exists()) {
+            println("[DOWNLOAD] File missing: ${file.absolutePath}")
             call.respondText("File missing", status = HttpStatusCode.NotFound)
             return
         }
-        call.response.headers.append(
-            HttpHeaders.ContentDisposition,
-            "attachment; filename=\"$displayName\""
-        )
-        call.respondFile(file)
+
+        val safeName = displayName
+            .replace("\"", "")
+            .replace("\n", "")
+            .replace("\r", "")
+
+        try {
+            call.response.headers.append(
+                HttpHeaders.ContentDisposition,
+                "attachment; filename=\"$safeName\"; filename*=UTF-8''${URLEncoder.encode(safeName, "UTF-8")}"
+            )
+            call.response.headers.append("X-Content-Type-Options", "nosniff")
+            call.response.headers.append("Cache-Control", "no-cache")
+            call.respondFile(file)
+            println("[DOWNLOAD] Served $displayName (${file.length()} bytes) id=$id")
+        } catch (e: Exception) {
+            e.printStackTrace()
+            call.respondText("Error: ${e.message}", status = HttpStatusCode.InternalServerError)
+        }
     }
 }
